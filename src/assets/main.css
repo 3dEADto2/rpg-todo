@@ -1,1 +1,14 @@
 @import "tailwindcss";
+
+@theme {
+  --color-primary-text: #24180d;
+  --color-secondary-text: #685341;
+  --color-title-text: #4a1e11;
+  --color-box-dark: #1f1610;
+  --color-box-light: #f2e5c8;
+  --color-wood: #4a3321;
+  --color-gold: #c59b27;
+  --color-gold-highlight: #e0a922;
+  --color-ruby: #8e1b1b;
+  --color-petrol: #20536a;
+}
