@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+@utility task-done {
+  background-color: var(--color-done);
+  border-radius: var(--radius-sm);
+}
+
 @theme {
   --color-primary-text: #24180d;
   --color-secondary-text: #685341;
@@ -11,4 +16,5 @@
   --color-gold-highlight: #e0a922;
   --color-ruby: #8e1b1b;
   --color-petrol: #20536a;
+  --color-done: #73B14C;
 }
