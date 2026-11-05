@@ -1,0 +1,101 @@
+<script lang="ts" setup>
+    import { ref, watch } from 'vue';
+
+    const { dateChecker } = defineProps<{
+        dateChecker?: (date: Date | null) => boolean
+    }>();
+
+    const isValidDate = ref(true);
+
+    const dateModel = defineModel<Date | null>({ default: null });
+
+    const dateInputRef = ref<HTMLInputElement | null>(null);
+    const dateInputValue = ref('');
+
+    const formattedDate = ref('');
+
+    const setDateModel = (newVal: Date | null) => {
+        dateModel.value = newVal;
+
+        if (dateChecker) {
+            isValidDate.value = dateChecker(newVal);
+        }
+    }
+
+    watch(dateInputValue, (newValue) => {
+        if (!newValue) {
+            dateModel.value = null;
+            formattedDate.value = '';
+            return;
+        }
+
+        const [year, month, day] = newValue.split('-');
+        const newDate = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+
+        formattedDate.value = new Intl.DateTimeFormat('de-DE', {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric'
+        }).format(
+            newDate
+        );
+
+        setDateModel(newDate);
+    })
+
+    const onFormattedDateChange = (event: Event) => {
+        const input = event.target as HTMLInputElement;
+        const [dayStr, monthStr, yearStr] = input.value.split('.');
+
+        const day = Number(dayStr);
+        const month = Number(monthStr);
+        const year = Number(yearStr);
+
+        if (isNaN(day) || isNaN(month) || isNaN(year)) {
+            dateInputValue.value = '';
+            formattedDate.value = '';
+            return;
+        }
+        
+        setDateModel(new Date(Date.UTC(Number(year), Number(month) - 1, Number(day))));
+        dateInputValue.value = `${year.toString().padStart(4, '0')}-${month.toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}`;
+    }
+
+    watch(dateModel, (newValue) => {
+        if (!newValue) {
+            dateInputValue.value = '';
+            formattedDate.value = '';
+            return;
+        }
+
+        dateInputValue.value = `${newValue.getUTCFullYear().toString().padStart(4, '0')}-${(newValue.getUTCMonth() + 1).toString().padStart(2, '0')}-${newValue.getUTCDate().toString().padStart(2, '0')}`;
+        formattedDate.value = new Intl.DateTimeFormat('de-DE', {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric'
+        }).format(newValue);
+    }, { immediate: true })
+
+    defineExpose({
+        valid: isValidDate
+    });
+</script>
+
+<template>
+    <div class="relative w-40 h-7 bg-box-dark text-box-light rounded">
+        <input v-model="dateInputValue" ref="dateInputRef" type="date" class="absolute top-0 right-0 size-full opacity-0" />
+        <div class="flex gap-1 items-center absolute top-0 left-0 size-full pl-1 py-1 rounded ring-3" :class="{ 'ring-red-500': !isValidDate }">
+            <input
+                v-model="formattedDate"
+                @change="onFormattedDateChange"
+                type="text"
+                placeholder="DD.MM.YYYY"
+                pattern="(0?[1-9]|[12][0-9]|3[01])\.(0?[1-9]|1[0-2])\.[0-9]{4}"
+                class="grow size-full outline-none rounded-l"
+            />
+            <button @click="dateInputRef?.showPicker()" type="button" class="cursor-pointer rounded-r">
+                <font-awesome-icon :icon="['fas', 'calendar']"></font-awesome-icon>
+            </button>
+        </div>
+    </div>
+</template>

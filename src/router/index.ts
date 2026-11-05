@@ -7,6 +7,26 @@ const router = createRouter({
       path: '/',
       name: 'home',
       component: () => import('../views/HomeView.vue'),
+    },
+    {
+      path: '/task-demo',
+      name: 'task-demo',
+      component: () => import('../views/TaskDemo.vue'),
+    },
+    {
+      path: '/player-demo',
+      name: 'player-demo',
+      component: () => import('../views/PlayerDemo.vue'),
+    },
+    {
+      path: '/inventory-demo',
+      name: 'inventory-demo',
+      component: () => import('../views/InventoryDemo.vue'),
+    },
+    {
+      path: '/dungeon-demo',
+      name: 'dungeon-demo',
+      component: () => import('../views/DungeonDemo.vue'),
     }
   ],
 })

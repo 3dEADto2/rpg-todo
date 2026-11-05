@@ -1,10 +1,9 @@
 import Utils from './../utils/utils';
-import { type Task, type Player, type Inventory } from './../types';
+import { type Task, type Player } from './../types';
 
 export enum StoreKeys {
     TASK = 'tasks',
     PLAYER = 'player',
-    INVENTORY = 'inventories',
     DUNGEON = 'dungeons'
 }
 
@@ -26,7 +25,6 @@ export class Database {
                 if (!request.result.objectStoreNames.contains('tasks')) {
                     request.result.createObjectStore(StoreKeys.TASK, { keyPath: 'id' });
                     request.result.createObjectStore(StoreKeys.PLAYER, { keyPath: 'id'});
-                    request.result.createObjectStore(StoreKeys.INVENTORY, { keyPath: 'id' });
                     request.result.createObjectStore(StoreKeys.DUNGEON, { keyPath: 'id' });
                 }
             }
@@ -72,8 +70,8 @@ export class Database {
         });
     }
 
-    public addTasks(task: Task[]) {
-        return new Promise<boolean>((resolve) => {
+    public addTasks(tasks: Task[]) {
+        return new Promise<string[] | false>((resolve) => {
             if (!this.DB) {
                 resolve(false);
                 console.info('Database not initialized');
@@ -83,15 +81,15 @@ export class Database {
             const transaction = this.DB.transaction(StoreKeys.TASK, 'readwrite');
             const store = transaction.objectStore(StoreKeys.TASK);
 
-            for (const t of task) {
-                if (t.id === '') {
+            for (const t of tasks) {
+                if (!t.id) {
                     t.id = Utils.generateId();
                 }
                 store.put(t);
             }
 
             transaction.oncomplete = () => {
-                resolve(true);
+                resolve(tasks.map(t => t.id));
             }
             transaction.onerror = (event) => {
                 console.error('Error adding tasks:', event);
@@ -160,7 +158,7 @@ export class Database {
     }
 
     public addPlayer(player: Player[]) {
-        return new Promise<boolean>((resolve) => {
+        return new Promise<string[] | false>((resolve) => {
             if (!this.DB) {
                 resolve(false);
                 console.info('Database not initialized');
@@ -178,7 +176,7 @@ export class Database {
             }
 
             transaction.oncomplete = () => {
-                resolve(true);
+                resolve(player.map(p => p.id));
             }
             transaction.onerror = (event) => {
                 console.error('Error adding player:', event);
@@ -208,93 +206,6 @@ export class Database {
             }
             transaction.onerror = (event) => {
                 console.error('Error deleting player:', event);
-                resolve(false);
-            }
-            transaction.onabort = (event) => {
-                console.error('Transaction aborted:', event);
-                resolve(false);
-            }
-        });
-    }
-
-    public getInventories(id?: string) {
-        return new Promise<Inventory[] | undefined>((resolve) => {
-            if (!this.DB) {
-                console.info('Database not initialized');
-                resolve(undefined);
-                return;
-            }
-
-            const transaction = this.DB.transaction(StoreKeys.INVENTORY, 'readonly');
-            const store = transaction.objectStore(StoreKeys.INVENTORY);
-            let request: IDBRequest;
-
-            if (id) {
-                request = store.get(id);
-            } else {
-                request = store.getAll();
-            }
-
-            request.onsuccess = () => {
-                const result = request.result;
-                resolve(Array.isArray(result) ? result : [result]);
-            }
-            request.onerror = (event) => {
-                console.error('Error getting inventory:', event);
-                resolve(undefined);
-            }
-        });
-    }
-
-    public addInventories(inventories: Inventory[]) {
-        return new Promise<boolean>((resolve) => {
-            if (!this.DB) {
-                resolve(false);
-                console.info('Database not initialized');
-                return;
-            }
-
-            const transaction = this.DB.transaction(StoreKeys.INVENTORY, 'readwrite');
-            const store = transaction.objectStore(StoreKeys.INVENTORY);
-
-            for (const i of inventories) {
-                if (i.id === '') {
-                    i.id = Utils.generateId();
-                }
-                store.put(i);
-            }
-
-            transaction.oncomplete = () => {
-                resolve(true);
-            }
-            transaction.onerror = (event) => {
-                console.error('Error adding inventories:', event);
-                resolve(false);
-            }
-            transaction.onabort = (event) => {
-                console.error('Transaction aborted:', event);
-                resolve(false);
-            }
-        });
-    }
-
-    public deleteInventory(id: string) {
-        return new Promise<boolean>((resolve) => {
-            if (!this.DB) {
-                console.info('Database not initialized');
-                resolve(false);
-                return;
-            }
-
-            const transaction = this.DB.transaction(StoreKeys.INVENTORY, 'readwrite');
-            const store = transaction.objectStore(StoreKeys.INVENTORY);
-            store.delete(id);
-
-            transaction.oncomplete = () => {
-                resolve(true);
-            }
-            transaction.onerror = (event) => {
-                console.error('Error deleting inventory:', event);
                 resolve(false);
             }
             transaction.onabort = (event) => {

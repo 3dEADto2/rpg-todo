@@ -5,12 +5,28 @@ export interface Stats {
     con: number;
 }
 
-export interface Player {
+export type PlayerClass = 'warrior' | 'mage' | 'tank';
+
+export interface Entity {
     id: string;
-    username: string;
+    name: string;
+    stats: Stats;
+    itemIds?: string[];
+}
+
+export interface Player extends Entity {
     level: number;
     experience: number;
-    stats: Stats;
+    class: PlayerClass;
+    canEnterDungeon: boolean;
+}
+
+export interface Monster extends Entity {}
+
+export interface ItemBuff {
+    apply: (stats: Stats) => Stats;
+    title: string;
+    description: string;
 }
 
 export interface Item {
@@ -19,16 +35,46 @@ export interface Item {
     name: string;
     description: string;
     stats: Stats;
+    buffs?: ItemBuff[]
 }
 
+export enum TaskDifficulty {
+    EASY = 0,
+    NORMAL = 1,
+    MEDIUM = 2,
+    HARD = 3,
+    VERY_HARD = 4,
+}
 export interface Task {
     id: string;
     title: string;
     text: string;
     status: boolean;
+    difficulty: TaskDifficulty;
+    dueDate: Date;
 }
 
-export interface Inventory {
+export interface DungeonReward {
+    type: 'item' | 'gold';
+    dropChance: number;
+}
+
+export interface DungeonRewardItem extends DungeonReward {
+    type: 'item';
+    itemId: string;
+}
+
+export interface DungeonRewardGold extends DungeonReward {
+    type: 'gold';
+    amount: number;
+}
+
+export interface Dungeon {
     id: string;
-    itemIds: string[];
+    title: string;
+    description: string;
+    difficulty: TaskDifficulty;
+    statRequirement: number;
+    rewards: (DungeonReward | DungeonRewardItem | DungeonRewardGold)[];
+    monsters: { monsterId: string, lvl: number, quantity: number }[];
 }

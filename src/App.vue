@@ -2,6 +2,7 @@
 import { Database } from './managers/database';
 import { RouterLink, RouterView } from 'vue-router'
 import { provide, ref, onMounted } from 'vue';
+import Toast from './components/Toast.vue';
 
 const db = new Database();
 
@@ -9,17 +10,26 @@ provide('db', db);
 
 const dbReady = ref(false);
 
+const toastRef = ref<InstanceType<typeof Toast> | null>(null);
+
+provide('toast', () => toastRef?.value?.toastManager);
+
 onMounted(async () => {
   dbReady.value = await db.ready;
 });
 </script>
 
 <template>
-  <template v-if="dbReady">
-    <header class="hidden">
-      <nav>
+  <Toast ref="toastRef" />
+  <template v-if="dbReady && toastRef">
+    <header>
+      <nav class="flex gap-3">
         <RouterLink to="/">Home</RouterLink>
-      </nav>
+        <RouterLink to="/task-demo">Task Demo</RouterLink>
+        <RouterLink to="/player-demo">Player Demo</RouterLink>
+        <RouterLink to="/inventory-demo">Inventory Demo</RouterLink>
+        <RouterLink to="/dungeon-demo">Dungeon Demo</RouterLink>
+      </nav>  
     </header>
 
     <RouterView />
