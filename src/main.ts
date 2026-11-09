@@ -6,6 +6,8 @@ import { createPinia } from 'pinia'
 import App from './App.vue'
 import router from './router'
 
+import { vDrag, vDragContainer } from './directives/dragAndDrop'
+
 import { library } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import {
@@ -53,6 +55,9 @@ library.add(
 const app = createApp(App)
 
 app.component('font-awesome-icon', FontAwesomeIcon);
+
+app.directive('drag', vDrag);
+app.directive('drag-container', vDragContainer);
 
 app.use(createPinia())
 app.use(router)

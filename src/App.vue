@@ -29,6 +29,7 @@ onMounted(async () => {
         <RouterLink to="/player-demo">Player Demo</RouterLink>
         <RouterLink to="/inventory-demo">Inventory Demo</RouterLink>
         <RouterLink to="/dungeon-demo">Dungeon Demo</RouterLink>
+        <RouterLink to="/drag-and-drop-demo">Drag And Drop Demo</RouterLink>
       </nav>  
     </header>
 

@@ -27,6 +27,11 @@ const router = createRouter({
       path: '/dungeon-demo',
       name: 'dungeon-demo',
       component: () => import('../views/DungeonDemo.vue'),
+    },
+    {
+      path: '/drag-and-drop-demo',
+      name: 'drag-and-drop-demo',
+      component: () => import('../views/DaDDemo.vue'),
     }
   ],
 })

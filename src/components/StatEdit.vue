@@ -1,7 +1,7 @@
 <script lang="ts" setup>
     import { ref } from 'vue';
 
-    const { type } = defineProps<{
+    const { type, increaseDisabled, decreaseDisabled } = defineProps<{
         type?: 'str' | 'dex' | 'int' | 'con';
         increaseDisabled?: boolean;
         decreaseDisabled?: boolean;
