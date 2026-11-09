@@ -3,7 +3,7 @@
 
     const { dateChecker, appearance = 'default' } = defineProps<{
         dateChecker?: (date: Date | null) => boolean
-        appearance?: 'default' | 'banner'
+        appearance?: 'default' | 'small'
     }>();
 
     const isValidDate = ref(true);
@@ -85,12 +85,12 @@
 <template>
     <div
         class="relative"
-        :class="appearance === 'banner' ? 'h-9 w-[7.25rem] text-sm' : 'h-7 w-40 rounded bg-box-dark text-box-light'"
+        :class="appearance === 'small' ? 'h-9 w-[7.25rem] text-sm' : 'h-7 w-40 rounded bg-box-dark text-box-light'"
     >
         <input v-model="dateInputValue" ref="dateInputRef" type="date" class="absolute top-0 right-0 size-full opacity-0" />
         <div
             class="absolute top-0 left-0 flex size-full items-center"
-            :class="appearance === 'banner'
+            :class="appearance === 'small'
                 ? ['justify-center rounded-md border bg-box-dark px-2', isValidDate ? 'border-gold' : 'border-ruby']
                 : ['gap-1 rounded py-1 pl-1 ring-3', { 'ring-red-500': !isValidDate }]"
         >
@@ -101,9 +101,9 @@
                 placeholder="DD.MM.YYYY"
                 pattern="(0?[1-9]|[12][0-9]|3[01])\.(0?[1-9]|1[0-2])\.[0-9]{4}"
                 class="size-full bg-transparent outline-none"
-                :class="appearance === 'banner' ? 'text-center font-medium text-gold-highlight' : 'grow rounded-l'"
+                :class="appearance === 'small' ? 'text-center font-medium text-gold-highlight' : 'grow rounded-l'"
             />
-            <button v-if="appearance !== 'banner'" @click="dateInputRef?.showPicker()" type="button" class="cursor-pointer rounded-r">
+            <button @click="dateInputRef?.showPicker()" type="button" class="cursor-pointer text-gold-highlight rounded-r">
                 <font-awesome-icon :icon="['fas', 'calendar']"></font-awesome-icon>
             </button>
         </div>

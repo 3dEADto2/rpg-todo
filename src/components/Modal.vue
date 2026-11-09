@@ -39,7 +39,7 @@ onBeforeUnmount(() => {
 
 <template>
     <Teleport to="body">
-        <div v-if="isOpen" class="fixed top-0 left-0 h-screen w-screen bg-black/30 flex flex-col justify-center items-center">
+        <div v-if="isOpen" class="fixed top-0 left-0 z-50 h-screen w-screen bg-black/30 flex flex-col justify-center items-center">
             <div :style="{ width: `${slotWidth}px` }" class="flex justify-end">
                 <button
                     @click="close()"
