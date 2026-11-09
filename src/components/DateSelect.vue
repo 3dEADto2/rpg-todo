@@ -1,8 +1,9 @@
 <script lang="ts" setup>
     import { ref, watch } from 'vue';
 
-    const { dateChecker } = defineProps<{
+    const { dateChecker, appearance = 'default' } = defineProps<{
         dateChecker?: (date: Date | null) => boolean
+        appearance?: 'default' | 'banner'
     }>();
 
     const isValidDate = ref(true);
@@ -82,18 +83,27 @@
 </script>
 
 <template>
-    <div class="relative w-40 h-7 bg-box-dark text-box-light rounded">
+    <div
+        class="relative"
+        :class="appearance === 'banner' ? 'h-9 w-[7.25rem] text-sm' : 'h-7 w-40 rounded bg-box-dark text-box-light'"
+    >
         <input v-model="dateInputValue" ref="dateInputRef" type="date" class="absolute top-0 right-0 size-full opacity-0" />
-        <div class="flex gap-1 items-center absolute top-0 left-0 size-full pl-1 py-1 rounded ring-3" :class="{ 'ring-red-500': !isValidDate }">
+        <div
+            class="absolute top-0 left-0 flex size-full items-center"
+            :class="appearance === 'banner'
+                ? ['justify-center rounded-md border bg-box-dark px-2', isValidDate ? 'border-gold' : 'border-ruby']
+                : ['gap-1 rounded py-1 pl-1 ring-3', { 'ring-red-500': !isValidDate }]"
+        >
             <input
                 v-model="formattedDate"
                 @change="onFormattedDateChange"
                 type="text"
                 placeholder="DD.MM.YYYY"
                 pattern="(0?[1-9]|[12][0-9]|3[01])\.(0?[1-9]|1[0-2])\.[0-9]{4}"
-                class="grow size-full outline-none rounded-l"
+                class="size-full bg-transparent outline-none"
+                :class="appearance === 'banner' ? 'text-center font-medium text-gold-highlight' : 'grow rounded-l'"
             />
-            <button @click="dateInputRef?.showPicker()" type="button" class="cursor-pointer rounded-r">
+            <button v-if="appearance !== 'banner'" @click="dateInputRef?.showPicker()" type="button" class="cursor-pointer rounded-r">
                 <font-awesome-icon :icon="['fas', 'calendar']"></font-awesome-icon>
             </button>
         </div>
