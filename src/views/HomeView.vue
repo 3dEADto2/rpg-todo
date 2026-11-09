@@ -2,7 +2,7 @@
 import { Database } from './../managers/database';
 import { inject, onMounted, ref } from 'vue';
 import type { Player, Task } from './../types';
-
+import DateSelect from './../components/DateSelect.vue';
 import Modal from './../components/Modal.vue';
 const modal = ref<InstanceType<typeof Modal> | null>(null);
 
@@ -86,9 +86,11 @@ function isBeforeToday(date: Date) {
       </button>
 
       <div class="flex items-center gap-2 w-full">
-        <input type="date" :value="toDateInputValue(dateFrom)" class="w-30 text-center bg-box-dark text-white text-xl rounded-sm border border-gold m-2 block"/>
+        <DateSelect :date="dateFrom"></DateSelect>
+        <!-- <input type="date" :value="toDateInputValue(dateFrom)" class="w-30 text-center bg-box-dark text-white text-xl rounded-sm border border-gold m-2 block"/> -->
         <span class="text-primary-text text-3xl"> - </span>
-        <input type="date" :value="toDateInputValue(dateTo)" class="w-30 text-center bg-box-dark text-white text-xl rounded-sm border border-gold m-2 block"/>
+        <DateSelect :date="dateTo"></DateSelect>
+        <!-- <input type="date" :value="toDateInputValue(dateTo)" class="w-30 text-center bg-box-dark text-white text-xl rounded-sm border border-gold m-2 block"/> -->
       </div>
 
     </div>
