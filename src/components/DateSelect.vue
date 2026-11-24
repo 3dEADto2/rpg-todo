@@ -1,9 +1,10 @@
 <script lang="ts" setup>
     import { ref, watch } from 'vue';
 
-    const { dateChecker, appearance = 'default' } = defineProps<{
+    const { dateChecker, appearance = 'default', border = true } = defineProps<{
         dateChecker?: (date: Date | null) => boolean
-        appearance?: 'default' | 'small'
+        appearance?: 'default' | 'small',
+        border?: boolean
     }>();
 
     const isValidDate = ref(true);
@@ -85,14 +86,19 @@
 <template>
     <div
         class="relative"
-        :class="appearance === 'small' ? 'h-9 w-[7.25rem] text-sm' : 'h-7 w-40 rounded bg-box-dark text-box-light'"
+        :class="appearance === 'small' ? 'h-9 w-29 text-sm' : 'h-7 w-40 rounded bg-box-dark text-box-light'"
     >
         <input v-model="dateInputValue" ref="dateInputRef" type="date" class="absolute top-0 right-0 size-full opacity-0" />
         <div
             class="absolute top-0 left-0 flex size-full items-center"
-            :class="appearance === 'small'
-                ? ['justify-center rounded-md border bg-box-dark px-2', isValidDate ? 'border-gold' : 'border-ruby']
-                : ['gap-1 rounded py-1 pl-1 ring-3', { 'ring-red-500': !isValidDate }]"
+            :class="{
+                'border': border,
+                'justify-center rounded-md bg-box-dark px-2': appearance === 'small',
+                'border-gold': appearance === 'small' && isValidDate,
+                'border-ruby': appearance === 'small' && !isValidDate,
+                'gap-1 rounded py-1 pl-1 ring-3': appearance === 'default',
+                'ring-red-500': appearance === 'default' && !isValidDate
+            }"
         >
             <input
                 v-model="formattedDate"

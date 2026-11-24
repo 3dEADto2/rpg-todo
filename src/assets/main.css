@@ -1,10 +1,5 @@
 @import "tailwindcss";
 
-@utility task-done {
-  background-color: var(--color-done);
-  border-radius: var(--radius-sm);
-}
-
 @theme {
   --color-primary-text: #24180d;
   --color-secondary-text: #685341;

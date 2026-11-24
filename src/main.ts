@@ -27,9 +27,15 @@ import {
         faSpinner,
         faLock,
         faLockOpen,
-        faDungeon   
+        faDungeon,
+        faAnglesRight,
+        faAnglesLeft,
+        faPlus,
+        faFilter,
+        faSquare as faSquareSolid,
+        faSquareCheck as faSquareCheckSolid
     } from '@fortawesome/free-solid-svg-icons'
-import { faStar } from '@fortawesome/free-regular-svg-icons'
+import { faStar, faSquare, faSquareCheck } from '@fortawesome/free-regular-svg-icons'
 
 library.add(
             faX,
@@ -49,7 +55,15 @@ library.add(
             faSpinner,
             faLock,
             faLockOpen,
-            faDungeon
+            faDungeon,
+            faAnglesRight,
+            faAnglesLeft,
+            faPlus,
+            faFilter,
+            faSquare,
+            faSquareSolid,
+            faSquareCheck,
+            faSquareCheckSolid
         )
 
 const app = createApp(App)

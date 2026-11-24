@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Database } from './../managers/database';
-import { computed, inject, onMounted, reactive, ref, watch } from 'vue';
+import { computed, inject, onMounted, reactive, ref, watch, type ComputedRef, toRaw } from 'vue';
 import { TaskDifficulty, type Item, type Player, type Task } from './../types';
 import { Storage } from './../managers/storage';
 import DateSelect from './../components/DateSelect.vue';
@@ -8,6 +8,8 @@ import Modal from './../components/Modal.vue';
 import TaskEdit from './../components/TaskEdit.vue';
 import DungeonAction from './../components/DungeonAction.vue';
 import { ToastManager } from './../managers/toast';
+import DungeonBackground from './../svg/DungeonBackground.vue';
+import PlayerModel from './../svg/PlayerModel.vue';
 
 const toast = (inject<() => ToastManager | undefined>('toast'))?.();
 
@@ -16,6 +18,7 @@ const xpGoal = 100;
 
 const player = ref<Player | undefined>();
 const tasks = ref<Task[] | undefined>();
+const task = ref<Task | undefined>(undefined);
 
 onMounted(async () => {
   player.value = (await db.getPlayer())?.[0];
@@ -32,32 +35,36 @@ function utcDayFromLocal(date: Date) {
 
 const today = utcDayFromLocal(new Date());
 
-const weekStart = new Date(today);
-weekStart.setUTCDate(weekStart.getUTCDate() - ((today.getUTCDay() + 6) % 7));
-
-const weekEnd = new Date(weekStart);
-weekEnd.setUTCDate(weekEnd.getUTCDate() + 6);
-
-const dateFrom = ref<Date | null>(weekStart);
-const dateTo = ref<Date | null>(weekEnd);
-const sideOpen = ref(true);
+const dateFrom = ref<Date | undefined>();
+const dateTo = ref<Date | undefined>();
+const sideOpen = ref(false);
+const dateFilterShown = ref(false);
 
 const dates = computed(() => {
-  if (!dateFrom.value || !dateTo.value) return [];
+  if (!tasks.value) return [];
 
-  const start = utcDay(dateFrom.value);
-  const end = utcDay(dateTo.value);
-  const last = end < start ? start : end;
-  const days: Date[] = [];
-  const cursor = new Date(start);
+  return Array.from(tasks.value.reduce((acc, task) => {
+    const taskDate = task.dueDate;
 
-  while (cursor.getTime() <= last.getTime() && days.length < 14) {
-    days.push(new Date(cursor));
-    cursor.setUTCDate(cursor.getUTCDate() + 1);
-  }
+    if (dateFrom.value && taskDate < dateFrom.value) return acc;
+    if (dateTo.value && taskDate > dateTo.value) return acc;
 
-  return days;
+    const dateStr = taskDate.toDateString();
+    const newDate = new Date(task.dueDate);
+    acc.set(dateStr, {
+      date: newDate,
+      old: isBeforeToday(newDate)
+    });
+    return acc;
+  }, new Map<string, { date: Date, old: boolean }>()).values()).sort((a, b) => a.date.getTime() - b.date.getTime());
 });
+
+watch(dates, (newDates) => {
+  if (newDates === undefined || !newDates.length) return;
+
+  dateFrom.value = newDates[0]?.date;
+  dateTo.value = newDates[newDates.length - 1]?.date;
+}, { once: true })
 
 
 function formatWeekday(date: Date) {
@@ -76,55 +83,66 @@ function isMissed(date: Date, task: Task) {
   return isBeforeToday(date) && !task.status;
 }
 
-function toggleTask(task: Task) {
+async function toggleTask(task: Task) {
+  // TODO: exp gain logic
   task.status = !task.status;
+  const response = await db?.addTasks([toRaw(task)]);
+
+  if (!response) {
+    toast?.addToast({
+        id: '',
+        title: 'Task Status Error',
+        type: 'error',
+        message: `Could not update status for task: ${task.title}`,
+        duration: 3000
+    });
+
+    task.status = !task.status;
+  }
 }
 
-    const tasksRef = ref<Task[]>([]);
-    const taskRef = ref<Task | undefined>(undefined);
+const modalRef = ref<InstanceType<typeof Modal> | null>(null);
+const dungeonModalRef = ref<InstanceType<typeof Modal> | null>(null);
 
-    const modalRef = ref<InstanceType<typeof Modal> | null>(null);
-    const dungeonModalRef = ref<InstanceType<typeof Modal> | null>(null);
-
-    const taskEditSubmit = async (result: any) => {
-        if (!result.success) {
-            toast?.addToast({
-                id: '',
-                title: `Task ${result.type} failed`,
-                type: 'error',
-                message: `Failed to ${result.type} the task with id: ${result.task?.id ?? result.taskId ?? 'NO ID'}`,
-                duration: 3000
-            });
-            return;
-        }
-
-        modalRef?.value?.close();
-        tasksRef.value = await db?.getTasks() ?? [];
-        taskRef.value = undefined;
-
+const taskEditSubmit = async (result: any) => {
+    if (!result.success) {
         toast?.addToast({
             id: '',
-            title: `Task ${result.type} succeeded`,
-            type: 'success',
-            message: '',
-            duration: 2000
+            title: `Task ${result.type} failed`,
+            type: 'error',
+            message: `Failed to ${result.type} the task with id: ${result.task?.id ?? result.taskId ?? 'NO ID'}`,
+            duration: 3000
         });
+        return;
     }
 
-    onMounted(async() => {
-        tasksRef.value = await db?.getTasks() ?? [];
-    })
+    modalRef?.value?.close();
+    tasks.value = await db?.getTasks() ?? [];
+    task.value = undefined;
+
+    toast?.addToast({
+        id: '',
+        title: `Task ${result.type} succeeded`,
+        type: 'success',
+        message: '',
+        duration: 2000
+    });
+}
+
+onMounted(async() => {
+    tasks.value = await db?.getTasks() ?? [];
+})
 
 function tasksForDate(date: Date) {
   const key = date.getTime();
-  return tasksRef.value.filter((task) => {
+  return tasks?.value?.filter((task) => {
     const due = task.dueDate instanceof Date ? task.dueDate : new Date(task.dueDate);
     return utcDay(due).getTime() === key;
   });
 }
 
-function openTask(task: Task) {
-  taskRef.value = task;
+function openTask(input: Task) {
+  task.value = input;
   modalRef.value?.open();
 }
 
@@ -191,116 +209,126 @@ function goToDungeon() {
 
 <template>
   <Modal ref="modalRef">
-    <TaskEdit @submit="taskEditSubmit" :task="taskRef" />
+    <TaskEdit @submit="taskEditSubmit" :task="task" />
   </Modal>
   <Modal ref="dungeonModalRef">
     <DungeonAction :player="player" />
   </Modal>
-  <main class="flex min-h-0 flex-1 items-start gap-6 px-4 py-3">
-    <section class="min-w-0 flex-1 overflow-y-auto pr-1">
-      <div v-for="date in dates" :key="date.getTime()" class="mb-2">
-        <h2 class="rounded-md bg-box-dark px-3 py-1 text-lg font-semibold text-gold-highlight">
-          {{ formatWeekday(date) }} {{ formatDate(date) }}
-        </h2>
-        <div
-          v-for="task in tasksForDate(date)"
-          :key="task.id"
-          class="flex cursor-pointer items-center gap-2 px-2 py-0.5 text-primary-text"
-          :class="{ 'task-done': task.status }"
-          @click="openTask(task)"
-        >
-          <button type="button" class="w-5 text-center text-lg leading-none font-bold" @click.stop="toggleTask(task)">
-            {{ task.status ? '✓' : isBeforeToday(date) ? '✕' : '●' }}
-          </button>
-          <span class="mr-auto" :class="{ 'line-through': isMissed(date, task) }">{{ task.title }}</span>
-          <span class="flex tracking-tight">
-            <span v-for="star in 5" :key="star" :class="star <= task.difficulty + 1 ? 'text-gold-highlight' : 'text-primary-text'">★</span>
-          </span>
-        </div>
+  <main
+    class="min-h-0 grow grid grid-cols-[2fr_1fr] grid-rows-[auto_1fr] overflow-hidden"
+  >
+    <div
+      :class="{
+        'col-end-3': !sideOpen,
+        'col-end-2': sideOpen
+      }"
+      class="col-start-1 row-start-1 row-end-2 flex justify-between items-center border-b border-gold p-1"
+    >
+      <div class="flex gap-1 font-semibold">
+        <h2 class="text-xl">TODAY: </h2>
+        <h3 class="text-lg">{{ formatWeekday(today) }} {{ formatDate(today) }}</h3>
       </div>
-      <button type="button" @click="modalRef?.open()" class="mx-auto mt-3 block rounded-md border border-gold bg-box-dark px-10 py-1 text-xl leading-none text-gold-highlight">+</button>
-    </section>
-
-    <aside class="relative flex w-80 shrink-0 flex-col items-end gap-3 self-stretch overflow-hidden">
-      <div class="flex w-full flex-col items-end gap-3" :inert="sideOpen">
+      <div class="flex gap-1">
+        <button type="button" @click="modalRef?.open()" class="size-9 cursor-pointer rounded-md border border-gold bg-box-dark text-xl leading-none text-gold-highlight">
+          <font-awesome-icon :icon="['fas', 'plus']"></font-awesome-icon>
+        </button>
+        <div class="flex rounded-md h-9 min-w-9 border-gold bg-box-dark text-xl text-gold-highlight">
+          <button type="button" @click="dateFilterShown = !dateFilterShown" class="size-9 cursor-pointer">
+            <font-awesome-icon :icon="['fas', 'filter']"></font-awesome-icon>
+          </button>
+          <template v-if="dateFilterShown">
+            <DateSelect v-model="dateFrom" appearance="small" :border="false" />
+            <span class="text-2xl">-</span>
+            <DateSelect v-model="dateTo" appearance="small" :border="false" />
+          </template>
+        </div>
         <button
           type="button"
-          class="grid size-9 place-items-center rounded-md border border-gold bg-box-dark text-gold-highlight"
+          :class="{ hidden: sideOpen }"
+          class="grid size-9 place-items-center rounded-md border border-gold bg-box-dark text-gold-highlight cursor-pointer"
           :aria-expanded="sideOpen"
           aria-label="Toggle side panel"
           @click="sideOpen = !sideOpen"
         >
-          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="size-5">
-            <path stroke-linecap="round" stroke-linejoin="round" d="m18.75 4.5-7.5 7.5 7.5 7.5m-6-15L5.25 12l7.5 7.5" />
-          </svg>
+          <font-awesome-icon :icon="['fas', 'angles-left']"></font-awesome-icon>
         </button>
+      </div>
+    </div>
 
-        <div class="flex w-full flex-col gap-3">
-          <div class="flex items-center justify-between gap-2">
-            <DateSelect v-model="dateFrom" appearance="small" />
-            <span class="text-2xl leading-none text-primary-text">-</span>
-            <DateSelect v-model="dateTo" appearance="small" />
+    <section
+      :class="{
+        'col-end-2': sideOpen,
+        'col-end-3': !sideOpen
+      }"
+      class="col-start-1 row-start-2 min-w-0 flex-1 overflow-y-auto px-1 pt-1 scrollbar-thumb-box-dark"
+    >
+      <div v-for="obj in dates" :key="obj.date.getTime()" class="mb-2">
+        <h2 class="rounded-md bg-box-dark px-3 py-1 text-lg font-semibold text-gold-highlight">
+          {{ formatWeekday(obj.date) }} {{ formatDate(obj.date) }}
+        </h2>
+        <div
+          v-for="task in tasksForDate(obj.date)"
+          :key="task.id"
+          class="flex cursor-pointer items-center gap-2 px-2 py-0.5 text-primary-text rounded my-1 hover:bg-box-light"
+          :class="{ 'bg-linear-to-r from-green-500 from-0% via-transparent via-30% to-transparent to-100%': task.status }"
+          @click="openTask(task)"
+        >
+          <div
+            :class="{ 'text-gray-500': obj.old }"
+            class="relative text-xl"
+          >
+            <font-awesome-icon :icon="[obj.old ? 'fas' : 'far', task.status ? 'square-check' : 'square']" />
+            <input @click.stop="toggleTask(task)" :disabled="obj.old || task.status" type="checkbox" :class="{ 'cursor-pointer': !obj.old && !task.status }" class="absolute inset-0 m-auto opacity-0" />
+          </div>
+          <span class="mr-auto" :class="{ 'line-through': isMissed(obj.date, task) }">{{ task.title }}</span>
+          <div class="flex">
+            <font-awesome-icon v-for="star in 5" :key="star" :icon="[star <= task.difficulty + 1 ? 'fas' : 'far', 'star']" />
           </div>
         </div>
       </div>
+    </section>
 
-      <div
-        class="absolute inset-0 z-10 flex flex-col gap-3 overflow-y-auto rounded-md border border-gold bg-box-dark p-2 justify-between transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+    <div
+        class="
+          col-start-2
+          col-end-3
+          row-start-1
+          row-end-3
+          z-10
+          flex
+          flex-col
+          gap-3
+          overflow-y-auto
+          rounded-l
+          border-y
+          border-l
+          border-gold
+          bg-box-dark
+          p-2
+          transition-transform
+          duration-300
+          ease-[cubic-bezier(0.22,1,0.36,1)]
+          scrollbar-thumb-gold
+        "
         :class="sideOpen ? 'translate-x-0' : 'translate-x-full pointer-events-none'"
         :inert="!sideOpen"
       >
         <button
-        type="button"
-        class="grid size-9 place-items-center rounded-md border border-gold bg-box-dark text-gold-highlight"
-        :aria-expanded="sideOpen"
-        aria-label="Toggle side panel"
-        @click="sideOpen = !sideOpen"
+          type="button"
+          class="shrink-0 size-9 place-items-center rounded-md border border-gold bg-box-dark text-gold-highlight cursor-pointer"
+          :aria-expanded="sideOpen"
+          aria-label="Toggle side panel"
+          @click="sideOpen = !sideOpen"
         >
-          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="size-5 rotate-180">
-            <path stroke-linecap="round" stroke-linejoin="round" d="m18.75 4.5-7.5 7.5 7.5 7.5m-6-15L5.25 12l7.5 7.5" />
-          </svg>
+          <font-awesome-icon :icon="['fas', 'angles-right']"></font-awesome-icon>
         </button>
         <div class="relative aspect-square w-full shrink-0 overflow-hidden rounded-2xl bg-[#3e4650] shadow-[inset_0_0_0_3px_#2a2118 border border-gold">
-          <svg class="absolute inset-0 size-full" viewBox="0 0 240 240" aria-hidden="true">
-            <defs>
-              <pattern id="side-stones" width="40" height="22" patternUnits="userSpaceOnUse">
-                <rect width="40" height="22" fill="#4a5360" />
-                <rect x="1" y="1" width="18" height="9" fill="#6a7382" />
-                <rect x="21" y="1" width="18" height="9" fill="#5c6572" />
-                <rect x="-8" y="12" width="18" height="9" fill="#636c7a" />
-                <rect x="12" y="12" width="18" height="9" fill="#555e6c" />
-                <rect x="32" y="12" width="18" height="9" fill="#707988" />
-              </pattern>
-            </defs>
-            <rect width="240" height="240" fill="url(#side-stones)" />
-            <path d="M68 240 V128 A52 64 0 0 1 172 128 V240 Z" fill="#16110e" />
-            <path d="M78 240 V136 A42 52 0 0 1 162 136 V240" fill="none" stroke="#2c333c" stroke-width="8" />
-            <rect x="96" y="150" width="48" height="90" fill="#6b3a22" />
-            <rect x="100" y="154" width="12" height="86" fill="#8a4e2e" />
-            <rect x="114" y="154" width="12" height="86" fill="#7a4328" />
-            <rect x="128" y="154" width="12" height="86" fill="#935533" />
-            <circle cx="134" cy="196" r="2.5" fill="#e0a922" />
-            <rect x="54" y="124" width="5" height="18" rx="1" fill="#5a331c" />
-            <rect x="181" y="124" width="5" height="18" rx="1" fill="#5a331c" />
-            <ellipse cx="56.5" cy="118" rx="6" ry="9" fill="#ffb03a" />
-            <ellipse cx="56.5" cy="120" rx="2.5" ry="5" fill="#ffe7a3" />
-            <ellipse cx="183.5" cy="118" rx="6" ry="9" fill="#ffb03a" />
-            <ellipse cx="183.5" cy="120" rx="2.5" ry="5" fill="#ffe7a3" />
-            <path d="M4 4 L34 4 L4 36" fill="none" stroke="#d9d3c7" stroke-width="0.7" />
-            <path d="M4 14 L22 4 M4 24 L12 4 M14 28 L4 8" fill="none" stroke="#d9d3c7" stroke-width="0.5" />
-            <path d="M236 4 L206 4 L236 36" fill="none" stroke="#d9d3c7" stroke-width="0.7" />
-            <path d="M236 14 L218 4 M236 24 L228 4 M226 28 L236 8" fill="none" stroke="#d9d3c7" stroke-width="0.5" />
-            <path d="M46 28 C58 62 38 88 52 122" fill="none" stroke="#3d6b3a" stroke-width="2" />
-            <path d="M194 24 C180 60 202 92 184 126" fill="none" stroke="#3d6b3a" stroke-width="2" />
-          </svg>
-          <svg class="absolute bottom-12 left-1/2 h-28 w-auto animate-hop" viewBox="0 0 80 110" aria-hidden="true">
-            <circle cx="40" cy="14" r="9" fill="none" stroke="#f4efe6" stroke-width="3" />
-            <path d="M40 23 V58 M40 34 L16 22 M40 34 L64 24 M40 58 L24 92 M40 58 L58 90" fill="none" stroke="#f4efe6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-          <button type="button" class="absolute top-2 left-2 z-10 rounded-sm bg-[#3a2418]/85 px-1.5 py-1 text-[0.62rem] leading-none text-box-light" @click="resetCharacter">
+          <DungeonBackground />
+          <PlayerModel />
+          <button type="button" class="absolute top-2 left-2 z-10 rounded-sm bg-[#3a2418]/85 px-1.5 py-1 text-[0.62rem] leading-none text-box-light cursor-pointer" @click="resetCharacter">
             Reset Character
           </button>
-          <button type="button" class="absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded-sm bg-[#8d2c22] px-2 py-1 text-center text-[0.68rem] leading-tight text-box-light" @click="goToDungeon">
+          <button type="button" class="absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded-sm bg-[#8d2c22] px-2 py-1 text-center text-[0.68rem] leading-tight text-box-light cursor-pointer" @click="goToDungeon">
             Go to Dungeon<br>(Floor: 1)
           </button>
         </div>
@@ -340,7 +368,5 @@ function goToDungeon() {
           </div>
         </div>
       </div>
-
-    </aside>
   </main>
 </template>

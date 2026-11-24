@@ -44,7 +44,7 @@ onBeforeUnmount(() => {
                 <button
                     @click="close()"
                     type="button"
-                    class="cursor-pointer hover:text-red-500"
+                    class="cursor-pointer hover:text-red-500 translate-x-full text-white bg-black rounded-full px-1"
                 >
                     <font-awesome-icon icon="x" />
                 </button>
