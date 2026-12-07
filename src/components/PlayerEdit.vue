@@ -131,26 +131,18 @@
 </script>
 
 <template>
-    <form @submit.prevent="onSubmit" class="grid grid-cols-12 grid-rows-7 gap-1 border w-3/4 border-gold rounded p-1 bg-box-light text-primary-text">
+    <form @submit.prevent="onSubmit" class="grid grid-cols-12 grid-rows-[auto_1fr_1fr_1fr_auto] gap-1 border p-4 w-2/4 border-gold rounded p-1 bg-box-light text-primary-text">
         <div v-if="submitBlock" class="col-span-full text-center text-6xl">
             <font-awesome-icon :icon="['fas', 'spinner']" spin></font-awesome-icon>
         </div>
         <template v-if="!submitBlock">
-            <button v-if="!playerRef.id" type="submit" value="save" class="col-span-3 text-4xl bg-wood text-box-light rounded cursor-pointer active:scale-97">
-                <font-awesome-icon :icon="['fas', 'floppy-disk']" />
-            </button>
-            <button v-if="playerRef.id" type="submit" value="edit" class="col-span-3 text-4xl bg-wood text-box-light rounded cursor-pointer active:scale-97">
-                <font-awesome-icon :icon="['fas', 'pen-to-square']" />
-            </button>
-            <button v-if="playerRef.id" type="submit" value="delete" class="col-span-3 text-4xl bg-wood text-box-light rounded cursor-pointer active:scale-97">
-                <font-awesome-icon :icon="['fas', 'trash']" />
-            </button>
-            <div class="col-span-7 row-start-2 flex justify-between items-center border">
-                <input v-model="playerRef.name" type="text" placeholder="Username" class="bg-white text-3xl w-2/3 h-9 outline-none" required />
-                <RadioSelect v-model="playerRef.class" @update:model-value="onClassUpdate" :options="playerClasses" :disabled="playerRef.level > 1" class="w-1/3 text-3xl" />
+            <h1 class="col-span-full text-center text-4xl font-bold">Create new Character</h1>
+            <div class="col-span-7 row-start-2 col-start-1 flex justify-between items-center">
+                <input v-model="playerRef.name" type="text" placeholder="Username" class="bg-white text-3xl w-2/3 h-9 outline-none rounded-l-md px-1" required />
+                <RadioSelect v-model="playerRef.class" @update:model-value="onClassUpdate" :options="playerClasses" :disabled="playerRef.level > 1" class="w-1/3 text-3xl rounded-r-md px-1" />
             </div>
-            <div class="relative col-span-4 col-start-9 row-span-4 row-start-2">
-                <img src="https://placehold.co/500x500" />
+            <div class="relative col-span-4 col-start-9 row-span-3 row-start-2">
+                <img src="https://placehold.co/500x500" class="rounded-md border border-gold"/>
                 <div class="absolute bottom-0 left-1/2 flex justify-center items-center size-1/3 -translate-x-1/2 p-1">
                     <div
                         class="absolute size-full bg-green-500 rounded-full"
@@ -161,8 +153,7 @@
                     </div>
                 </div>
             </div>
-            <div class="col-span-7 text-transparent">devision</div>
-            <div class="col-span-3 flex items-center">
+            <div class="col-span-3 flex items-center col-start-1 row-start-3">
                 <StatEdit
                     v-model="playerRef.stats.con"
                     :decrease-disabled="statsByClass[playerRef.class].con >= playerRef.stats.con"
@@ -171,7 +162,8 @@
                     class="text-3xl font-semibold w-full" 
                 />
             </div>
-            <div class="col-span-3 col-start-5 flex items-center">
+            <div class="col-span-3 col-start-5 row-start-3 flex items-center">
+                
                 <StatEdit
                     v-model="playerRef.stats.dex"
                     :decrease-disabled="statsByClass[playerRef.class].dex >= playerRef.stats.dex"
@@ -180,7 +172,7 @@
                     class="text-3xl font-semibold w-full"
                 />
             </div>
-            <div class="col-span-3 flex items-center">
+            <div class="col-span-3 col-start-1 row-start-4 flex items-center">
                 <StatEdit
                     v-model="playerRef.stats.str"
                     :decrease-disabled="statsByClass[playerRef.class].str >= playerRef.stats.str"
@@ -189,7 +181,7 @@
                     class="text-3xl font-semibold w-full"
                 />
             </div>
-            <div class="col-span-3 col-start-5 flex items-center">
+            <div class="col-span-3 col-start-5 row-start-4 flex items-center">
                 <StatEdit
                     v-model="playerRef.stats.int"
                     :decrease-disabled="statsByClass[playerRef.class].int >= playerRef.stats.int"
@@ -198,7 +190,15 @@
                     class="text-3xl font-semibold w-full"
                 />
             </div>
-            <div class="col-span-full row-span-3 bg-yellow-300">inventory</div>
+            <button v-if="!playerRef.id" type="submit" value="save" class="col-span-7 col-start-1 row-start-5 text-4xl bg-wood text-box-light rounded cursor-pointer p-1 active:scale-97">
+                <font-awesome-icon :icon="['fas', 'floppy-disk']" />
+            </button>
+            <button v-if="playerRef.id" type="submit" value="edit" class="col-span-3 col-start-1 row-start-5 text-4xl bg-wood text-box-light rounded cursor-pointer p-1 active:scale-97">
+                <font-awesome-icon :icon="['fas', 'floppy-disk']" />
+            </button>
+            <button v-if="playerRef.id" type="submit" value="delete" class="col-start-5 row-start-5 col-span-3 text-4xl bg-wood text-box-light rounded cursor-pointer p-1 active:scale-97">
+                <font-awesome-icon :icon="['fas', 'trash']" />
+            </button>
         </template>
     </form>
 </template>

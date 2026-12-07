@@ -423,7 +423,7 @@ onUnmounted(() => {
         </button>
         <div class="relative aspect-square w-full shrink-0 overflow-hidden rounded-2xl bg-[#3e4650] shadow-[inset_0_0_0_3px_#2a2118 border border-gold">
           <DungeonBackground />
-          <PlayerModel />
+          <PlayerModel @click="playerEditModalRef?.open()" class="cursor-pointer"/>
           <button type="button" class="absolute top-2 left-2 z-10 rounded-sm bg-[#3a2418]/85 px-1.5 py-1 text-[0.62rem] leading-none text-box-light cursor-pointer" @click="resetCharacter">
             Reset Character
           </button>
@@ -433,10 +433,10 @@ onUnmounted(() => {
         </div>
 
         <div class="flex items-center gap-2 px-0.5">
-          <div class="h-3 flex-1 overflow-hidden rounded-sm bg-wood border border-gold">
-            <div class="h-full border bg-petrol" :style="{ width: `${playerXpProgress}%` }"></div>
+          <div class="h-5 flex-1 overflow-hidden rounded-sm bg-wood border border-gold">
+            <div class="h-full bg-petrol text-xs text-center text-box-light" :style="{ width: `${playerXpProgress}%` }">XP: {{ playerExperience }}/{{ playerXpGoal }}</div>
           </div>
-          <span class="shrink-0 text-xs text-box-light">XP: {{ playerExperience }}/{{ playerXpGoal }}</span>
+          <span class="shrink-0 text-xs text-box-light">lvl: {{ playerEntity.level }}</span>
         </div>
 
         <div class="flex justify-between px-0.5 text-xs font-semibold tracking-wide text-box-light">
