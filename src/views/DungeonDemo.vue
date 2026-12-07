@@ -63,7 +63,7 @@
 
 <template>
     <Modal ref="modalRef">
-        <DungeonAction :player="player" />
+        <!-- <DungeonAction :player="player" /> -->
     </Modal>
     <div class="flex flex-col gap-1">
         <button @click="modalRef?.open()">OPEN MODAL</button>
