@@ -23,7 +23,7 @@ onMounted(async () => {
   <Toast ref="toastRef" />
   <template v-if="dbReady && toastRef">
     <header>
-      <nav class="flex gap-3">
+      <nav class="flex gap-3 hidden">
         <RouterLink to="/">Home</RouterLink>
         <RouterLink to="/task-demo">Task Demo</RouterLink>
         <RouterLink to="/player-demo">Player Demo</RouterLink>

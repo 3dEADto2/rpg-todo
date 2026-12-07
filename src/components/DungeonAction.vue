@@ -103,12 +103,12 @@
                     </template>
                 </div>
                 <div class="relative col-span-3 col-start-6 row-span-full flex justify-center items-center text-4xl">
-                    <img src="https://placehold.co/500x500" />
-                    <font-awesome-icon v-if="shownDungeonRef?.statRequirement && playerTotalStatCount < shownDungeonRef.statRequirement" :icon="['fas', 'lock']" class="absolute" />
+                    <img src="/images/Dungeon.jpeg" class="rounded-md border border-gold"/>
+                    <font-awesome-icon v-if="shownDungeonRef?.statRequirement && playerTotalStatCount < shownDungeonRef.statRequirement" :icon="['fas', 'lock']" class="absolute text-white" />
                     <template v-else>
-                        <font-awesome-icon :icon="['fas', 'lock-open']" class="absolute top-3 left-3" />
+                        <font-awesome-icon :icon="['fas', 'lock-open']" class="absolute top-3 left-3 text-white" />
                         <button type="submit" class="absolute size-full cursor-pointer">
-                            <font-awesome-icon :icon="['fas', 'dungeon']" class="animate-ping" />
+                            <font-awesome-icon :icon="['fas', 'dungeon']" class="animate-ping text-white" />
                         </button>
                     </template>
                 </div>

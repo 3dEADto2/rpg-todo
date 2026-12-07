@@ -45,7 +45,7 @@
         text: '',
         status: false,
         difficulty: 0,
-        dueDate: getTomorrow()
+        dueDate: new Date()
     });
 
     const dateRef = ref<InstanceType<typeof DateSelect> | null>(null);
@@ -122,7 +122,7 @@
             !date ||
             !(date instanceof Date) ||
             isNaN(date.getTime()) ||
-            date <= new Date()
+            date < new Date(new Date().setDate(new Date().getDate() - 1))
         ) return false;
 
         return true;

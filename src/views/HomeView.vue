@@ -323,10 +323,9 @@ onUnmounted(() => {
       }"
       class="col-start-1 row-start-1 row-end-2 flex justify-between items-center border-b border-gold p-1"
     >
-      <div class="flex gap-1 font-semibold">
-        <h2 class="text-xl">TODAY: </h2>
-        <h3 class="text-lg">{{ formatWeekday(today) }} {{ formatDate(today) }}</h3>
-      </div>
+      <h1 class="text-2xl font-bold px-2">
+        <span class="text-box-dark">RPG-ToDo</span>
+      </h1>
       <div class="flex gap-1">
         <button type="button" @click="taskEditModalRef?.open()" class="size-9 cursor-pointer rounded-md border border-gold bg-box-dark text-xl leading-none text-gold-highlight">
           <font-awesome-icon :icon="['fas', 'plus']"></font-awesome-icon>
@@ -363,7 +362,7 @@ onUnmounted(() => {
     >
       <div v-for="obj in shownDates" :key="obj.date.getTime()" class="mb-2">
         <h2 class="rounded-md bg-box-dark px-3 py-1 text-lg font-semibold text-gold-highlight">
-          {{ formatWeekday(obj.date) }} {{ formatDate(obj.date) }}
+          {{ formatWeekday(obj.date) }} {{ formatDate(obj.date) }} <span v-if="formatWeekday(today) === formatWeekday(obj.date) && formatDate(today) === formatDate(obj.date)" class="text-red-500 text-sm"> (today)</span>
         </h2>
         <div
           v-for="task in tasksForDate(obj.date)"
@@ -433,8 +432,9 @@ onUnmounted(() => {
         </div>
 
         <div class="flex items-center gap-2 px-0.5">
-          <div class="h-5 flex-1 overflow-hidden rounded-sm bg-wood border border-gold">
-            <div class="h-full bg-petrol text-xs text-center text-box-light" :style="{ width: `${playerXpProgress}%` }">XP: {{ playerExperience }}/{{ playerXpGoal }}</div>
+          <div class="relative h-5 flex-1 overflow-hidden rounded-sm bg-wood border border-gold">
+            <div class="absolute top-0 top-0 h-full bg-petrol text-xs text-center text-box-light" :style="{ width: `${playerXpProgress}%` }"></div>
+            <div class="absolute top-0 top-0 h-full w-full text-xs text-center text-box-light">XP: {{ playerExperience }}/{{ playerXpGoal }}</div>
           </div>
           <span class="shrink-0 text-xs text-box-light">lvl: {{ playerEntity.level }}</span>
         </div>

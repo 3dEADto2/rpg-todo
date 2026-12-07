@@ -142,7 +142,9 @@
                 <RadioSelect v-model="playerRef.class" @update:model-value="onClassUpdate" :options="playerClasses" :disabled="playerRef.level > 1" class="w-1/3 text-3xl rounded-r-md px-1" />
             </div>
             <div class="relative col-span-4 col-start-9 row-span-3 row-start-2">
-                <img src="https://placehold.co/500x500" class="rounded-md border border-gold"/>
+                <img v-if="playerRef.class === 'warrior'" src="/images/Warrior.jpeg" class="rounded-md border border-gold"/>
+                <img v-if="playerRef.class === 'mage'" src="/images/Mage.jpeg" class="rounded-md border border-gold"/>
+                <img v-if="playerRef.class === 'tank'" src="/images/Tank.jpeg" class="rounded-md border border-gold"/>
                 <div class="absolute bottom-0 left-1/2 flex justify-center items-center size-1/3 -translate-x-1/2 p-1">
                     <div
                         class="absolute size-full bg-green-500 rounded-full"
