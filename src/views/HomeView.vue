@@ -422,9 +422,9 @@ onUnmounted(() => {
         </button>
         <div class="relative aspect-square w-full shrink-0 overflow-hidden rounded-2xl bg-[#3e4650] shadow-[inset_0_0_0_3px_#2a2118 border border-gold">
           <DungeonBackground />
-          <PlayerModel @click="playerEditModalRef?.open()" class="cursor-pointer"/>
-          <button type="button" class="absolute top-2 left-2 z-10 rounded-sm bg-[#3a2418]/85 px-1.5 py-1 text-[0.62rem] leading-none text-box-light cursor-pointer" @click="resetCharacter">
-            Reset Character
+          <PlayerModel />
+          <button type="button" class="absolute top-2 left-2 z-10 rounded-sm bg-[#3a2418]/85 px-1.5 py-1 text-[0.62rem] leading-none text-box-light cursor-pointer" @click="playerEditModalRef?.open()">
+            Character Sheet
           </button>
           <button type="button" class="absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded-sm bg-[#8d2c22] px-2 py-1 text-center text-[0.68rem] leading-tight text-box-light cursor-pointer" @click="goToDungeon">
             Go to Dungeon<br>(Floor: 1)
