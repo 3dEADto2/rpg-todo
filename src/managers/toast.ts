@@ -11,6 +11,7 @@ export interface Toast {
 export class ToastManager {
     private queue: Toast[] = [];
     private toastActive = false;
+    private currentTimeoutId: number | undefined = undefined;
 
     private toastUpdateCallbacks = new Map<string, ((toast: Toast | undefined) => void)>();
 
@@ -28,13 +29,24 @@ export class ToastManager {
 
         this.toastUpdateCallbacks.forEach((callback) => callback(toast));
 
-        setTimeout(() => {
+        this.currentTimeoutId = setTimeout(() => {
             this.toastUpdateCallbacks.forEach((callback) => callback(undefined));
             this.toastActive = false;
+            this.currentTimeoutId = undefined;
 
             setTimeout(() => this.processQueue(), 0);
-        }, toast.duration ?? 1000)
+        }, toast.duration ?? 1000);
+    }
 
+    public cancelToast() {
+        if (this.currentTimeoutId === undefined) return;
+
+        clearTimeout(this.currentTimeoutId);
+        this.toastUpdateCallbacks.forEach((callback) => callback(undefined));
+        this.toastActive = false;
+        this.currentTimeoutId = undefined;
+
+        setTimeout(() => this.processQueue(), 0);
     }
 
     public addToast(toast: Toast) {

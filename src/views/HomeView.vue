@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Database } from './../managers/database';
-import { computed, inject, onMounted, reactive, ref, watch, type ComputedRef, toRaw } from 'vue';
-import { TaskDifficulty, type Item, type Player, type Task } from './../types';
+import { computed, inject, onMounted, onUnmounted, reactive, ref, watch, type ComputedRef, toRaw } from 'vue';
+import { TaskDifficulty, type Item, type Player, type Task, type Stats } from './../types';
 import { Storage } from './../managers/storage';
 import DateSelect from './../components/DateSelect.vue';
 import Modal from './../components/Modal.vue';
@@ -10,63 +10,262 @@ import DungeonAction from './../components/DungeonAction.vue';
 import { ToastManager } from './../managers/toast';
 import DungeonBackground from './../svg/DungeonBackground.vue';
 import PlayerModel from './../svg/PlayerModel.vue';
+import PlayerEntity from './../managers/player'
+import PlayerEdit from './../components/PlayerEdit.vue';
 
-const toast = (inject<() => ToastManager | undefined>('toast'))?.();
-
-const db = inject('db') as Database;
-const xpGoal = 100;
-
-const player = ref<Player | undefined>();
-const tasks = ref<Task[] | undefined>();
-const task = ref<Task | undefined>(undefined);
-
-onMounted(async () => {
-  player.value = (await db.getPlayer())?.[0];
-  tasks.value = await db.getTasks();
-});
-
-function utcDay(date: Date) {
-  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
-}
-
-function utcDayFromLocal(date: Date) {
-  return new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
-}
+// STATIC DATA
+const expGainMap = new Map<TaskDifficulty, number>([
+  [TaskDifficulty.EASY, 10],
+  [TaskDifficulty.NORMAL, 30],
+  [TaskDifficulty.MEDIUM, 50],
+  [TaskDifficulty.HARD, 100],
+  [TaskDifficulty.VERY_HARD, 150],
+])
 
 const today = utcDayFromLocal(new Date());
 
+// VARIABLE DATA
+const sideOpen = ref(false);
+const taskEditModalRef = ref<InstanceType<typeof Modal> | null>(null);
+const dungeonModalRef = ref<InstanceType<typeof Modal> | null>(null);
+
+// TOAST MANAGER
+const toast = (inject<() => ToastManager | undefined>('toast'))?.();
+
+// DATABASE MANAGER
+const db = inject('db') as Database;
+const dbActionRunning = ref(false);
+const dbBlockModalRef = ref<InstanceType<typeof Modal> | null>(null);
+
+watch(dbActionRunning, (newVal) => {
+  if (newVal) {
+    dbBlockModalRef.value?.open();
+  } else {
+    dbBlockModalRef.value?.close();
+  }
+})
+
+// TASK DATA
+const tasks = ref<Task[] | undefined>();
+const task = ref<Task | undefined>(undefined);
+
+async function toggleTask(task: Task) {
+  task.status = !task.status;
+  dbActionRunning.value = true;
+  const response = await db?.addTasks([toRaw(task)]);
+
+  if (!response) {
+    toast?.addToast({
+        id: '',
+        title: 'Task Status Error',
+        type: 'error',
+        message: `Could not update status for task: ${task.title}`,
+        duration: 3000
+    });
+
+    task.status = !task.status;
+  }
+
+  dbActionRunning.value = false;
+
+  if (task.status) {
+    addExperience(expGainMap.get(task.difficulty) ?? 0)
+  }
+}
+
+function addExperience(amount: number) {
+  dbActionRunning.value = true;
+  const expOnUpdateId = playerEntity.onUpdate((data) => {
+    if (!data.success) {
+      toast?.addToast({
+        id: '',
+        title: 'Add Experience Error',
+        type: 'error',
+        message: `Could not add experience`,
+        duration: 3000
+      });
+    } else {
+      toast?.addToast({
+        id: '',
+        title: 'Add Experience Success',
+        type: 'success',
+        message: `Added ${amount} experience`,
+        duration: 1500
+      })
+    }
+
+    dbActionRunning.value = false;
+    playerEntity.removeOnUpdate(expOnUpdateId);
+  })
+
+  playerEntity.experience += amount;
+}
+
+async function taskEditSubmit(result: any) {
+    if (!result.success) {
+        toast?.addToast({
+            id: '',
+            title: `Task ${result.type} failed`,
+            type: 'error',
+            message: `Failed to ${result.type} the task with id: ${result.task?.id ?? result.taskId ?? 'NO ID'}`,
+            duration: 3000
+        });
+        return;
+    }
+
+    taskEditModalRef?.value?.close();
+    tasks.value = await db?.getTasks() ?? [];
+    task.value = undefined;
+
+    toast?.addToast({
+        id: '',
+        title: `Task ${result.type} succeeded`,
+        type: 'success',
+        message: '',
+        duration: 2000
+    });
+}
+
+function openTask(input: Task) {
+  task.value = structuredClone(toRaw(input));
+  taskEditModalRef.value?.open();
+}
+
+// PLAYER DATA
+const playerXpProgress = ref(0);
+const playerXpGoal = ref(0);
+const playerName = ref('');
+const playerStats = ref<Stats>({ str: -1, dex: -1, int: -1, con: -1 })
+const playerExperience = ref(0);
+const playerItemIds = ref<string[]>([])
+
+const playerEntity = new PlayerEntity(db);
+const playerEntityOnUpdateId = playerEntity.onUpdate((data) => {
+  if (!data.success) {
+    console.error('Failed to update player entity');
+  } 
+
+  playerXpProgress.value = Math.min(100, (playerEntity.experience / playerEntity.nextLevelUpAt) * 100);
+  playerXpGoal.value = playerEntity.nextLevelUpAt;
+  playerName.value = playerEntity.name;
+  playerStats.value = {...playerEntity.stats};
+  playerExperience.value = playerEntity.experience;
+  playerItemIds.value = [...playerEntity.itemIds];
+})
+playerEntity.loadPlayer();
+
+const playerEditModalRef = ref<InstanceType<typeof Modal> | null>(null);
+
+watch(playerName, (newName) => {
+  if (!newName?.trim() || newName === 'unknown') {
+    playerEditModalRef?.value?.open();
+  } else {
+    playerEditModalRef?.value?.close();
+  }
+}, { immediate: true })
+
+async function resetCharacter() {
+  if (!playerEntity.id) {
+    toast?.addToast({
+      id: '',
+      title: 'No character to reset',
+      type: 'info',
+      message: '',
+      duration: 2000,
+    });
+    return;
+  }
+
+  const ok = await db.deletePlayer(playerEntity.id);
+  if (!ok) {
+    toast?.addToast({
+      id: '',
+      title: 'Character reset failed',
+      type: 'error',
+      message: '',
+      duration: 3000,
+    });
+    return;
+  }
+
+  playerEntity.loadPlayer(playerEntity.id)
+  toast?.addToast({
+    id: '',
+    title: 'Character reset',
+    type: 'success',
+    message: '',
+    duration: 1500,
+  });
+}
+
+// DATES
 const dateFrom = ref<Date | undefined>();
 const dateTo = ref<Date | undefined>();
-const sideOpen = ref(false);
 const dateFilterShown = ref(false);
 
-const dates = computed(() => {
+const availableDates = computed(() => {
   if (!tasks.value) return [];
 
   return Array.from(tasks.value.reduce((acc, task) => {
     const taskDate = task.dueDate;
-
-    if (dateFrom.value && taskDate < dateFrom.value) return acc;
-    if (dateTo.value && taskDate > dateTo.value) return acc;
-
     const dateStr = taskDate.toDateString();
     const newDate = new Date(task.dueDate);
     acc.set(dateStr, {
       date: newDate,
       old: isBeforeToday(newDate)
-    });
+    })
     return acc;
   }, new Map<string, { date: Date, old: boolean }>()).values()).sort((a, b) => a.date.getTime() - b.date.getTime());
-});
+})
 
-watch(dates, (newDates) => {
+const shownDates = computed(() => {
+  return availableDates.value.filter(({ date }) => {
+    if (dateFrom.value && date < dateFrom.value) return false;
+    if (dateTo.value && date > dateTo.value) return false;
+    return true;
+  });
+})
+
+watch(availableDates, (newDates) => {
   if (newDates === undefined || !newDates.length) return;
 
   dateFrom.value = newDates[0]?.date;
   dateTo.value = newDates[newDates.length - 1]?.date;
-}, { once: true })
+}, { immediate: true })
 
+function tasksForDate(date: Date) {
+  const key = date.getTime();
+  return tasks?.value?.filter((task) => {
+    const due = task.dueDate instanceof Date ? task.dueDate : new Date(task.dueDate);
+    return utcDay(due).getTime() === key;
+  });
+}
 
+// #####
+const statLine = computed(() => {
+  const stats = playerStats.value;
+
+  return [
+    ['STR', stats?.str ?? 0],
+    ['DEX', stats?.dex ?? 0],
+    ['CON', stats?.con ?? 0],
+    ['INT', stats?.int ?? 0],
+  ] as const;
+});
+
+const inventorySlots = computed<(Item | null)[]>(() => {
+  const owned = (playerItemIds.value)
+    .map((id) => Storage.items.find((item) => item.id === id))
+    .filter((item): item is Item => Boolean(item));
+
+  return Array.from({ length: 9 }, (_, index) => owned[index] ?? null);
+});
+
+function goToDungeon() {
+  dungeonModalRef.value?.open();
+}
+
+// HELPER FUNCTIONS
 function formatWeekday(date: Date) {
   return date.toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' });
 }
@@ -83,136 +282,36 @@ function isMissed(date: Date, task: Task) {
   return isBeforeToday(date) && !task.status;
 }
 
-async function toggleTask(task: Task) {
-  // TODO: exp gain logic
-  task.status = !task.status;
-  const response = await db?.addTasks([toRaw(task)]);
-
-  if (!response) {
-    toast?.addToast({
-        id: '',
-        title: 'Task Status Error',
-        type: 'error',
-        message: `Could not update status for task: ${task.title}`,
-        duration: 3000
-    });
-
-    task.status = !task.status;
-  }
+function utcDay(date: Date) {
+  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
 }
 
-const modalRef = ref<InstanceType<typeof Modal> | null>(null);
-const dungeonModalRef = ref<InstanceType<typeof Modal> | null>(null);
-
-const taskEditSubmit = async (result: any) => {
-    if (!result.success) {
-        toast?.addToast({
-            id: '',
-            title: `Task ${result.type} failed`,
-            type: 'error',
-            message: `Failed to ${result.type} the task with id: ${result.task?.id ?? result.taskId ?? 'NO ID'}`,
-            duration: 3000
-        });
-        return;
-    }
-
-    modalRef?.value?.close();
-    tasks.value = await db?.getTasks() ?? [];
-    task.value = undefined;
-
-    toast?.addToast({
-        id: '',
-        title: `Task ${result.type} succeeded`,
-        type: 'success',
-        message: '',
-        duration: 2000
-    });
+function utcDayFromLocal(date: Date) {
+  return new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
 }
 
 onMounted(async() => {
     tasks.value = await db?.getTasks() ?? [];
 })
-
-function tasksForDate(date: Date) {
-  const key = date.getTime();
-  return tasks?.value?.filter((task) => {
-    const due = task.dueDate instanceof Date ? task.dueDate : new Date(task.dueDate);
-    return utcDay(due).getTime() === key;
-  });
-}
-
-function openTask(input: Task) {
-  task.value = input;
-  modalRef.value?.open();
-}
-
-const xp = computed(() => player.value?.experience ?? 0);
-const xpPercent = computed(() => Math.min(100, (xp.value / xpGoal) * 100));
-
-const statLine = computed(() => {
-  const stats = player.value?.stats;
-  return [
-    ['STR', stats?.str ?? 0],
-    ['DEX', stats?.dex ?? 0],
-    ['CON', stats?.con ?? 0],
-    ['INT', stats?.int ?? 0],
-  ] as const;
-});
-
-const inventorySlots = computed<(Item | null)[]>(() => {
-  const owned = (player.value?.itemIds ?? [])
-    .map((id) => Storage.items.find((item) => item.id === id))
-    .filter((item): item is Item => Boolean(item));
-
-  return Array.from({ length: 9 }, (_, index) => owned[index] ?? null);
-});
-
-async function resetCharacter() {
-  const current = player.value;
-  if (!current?.id) {
-    toast?.addToast({
-      id: '',
-      title: 'No character to reset',
-      type: 'info',
-      message: '',
-      duration: 2000,
-    });
-    return;
-  }
-
-  const ok = await db.deletePlayer(current.id);
-  if (!ok) {
-    toast?.addToast({
-      id: '',
-      title: 'Character reset failed',
-      type: 'error',
-      message: '',
-      duration: 3000,
-    });
-    return;
-  }
-
-  player.value = undefined;
-  toast?.addToast({
-    id: '',
-    title: 'Character reset',
-    type: 'success',
-    message: '',
-    duration: 2000,
-  });
-}
-
-function goToDungeon() {
-  dungeonModalRef.value?.open();
-}
+onUnmounted(() => {
+  playerEntity.removeOnUpdate(playerEntityOnUpdateId);
+})
 </script>
 
 <template>
-  <Modal ref="modalRef">
+  <Modal ref="playerEditModalRef">
+    <PlayerEdit :player-entity="playerEntity" />
+  </Modal>
+  <Modal ref="dbBlockModalRef">
+    <div class="text-center text-6xl">
+        <font-awesome-icon :icon="['fas', 'spinner']" spin></font-awesome-icon>
+    </div>
+  </Modal>
+  <Modal ref="taskEditModalRef">
     <TaskEdit @submit="taskEditSubmit" :task="task" />
   </Modal>
   <Modal ref="dungeonModalRef">
-    <DungeonAction :player="player" />
+    <DungeonAction :playerEntity="playerEntity" />
   </Modal>
   <main
     class="min-h-0 grow grid grid-cols-[2fr_1fr] grid-rows-[auto_1fr] overflow-hidden"
@@ -229,7 +328,7 @@ function goToDungeon() {
         <h3 class="text-lg">{{ formatWeekday(today) }} {{ formatDate(today) }}</h3>
       </div>
       <div class="flex gap-1">
-        <button type="button" @click="modalRef?.open()" class="size-9 cursor-pointer rounded-md border border-gold bg-box-dark text-xl leading-none text-gold-highlight">
+        <button type="button" @click="taskEditModalRef?.open()" class="size-9 cursor-pointer rounded-md border border-gold bg-box-dark text-xl leading-none text-gold-highlight">
           <font-awesome-icon :icon="['fas', 'plus']"></font-awesome-icon>
         </button>
         <div class="flex rounded-md h-9 min-w-9 border-gold bg-box-dark text-xl text-gold-highlight">
@@ -262,7 +361,7 @@ function goToDungeon() {
       }"
       class="col-start-1 row-start-2 min-w-0 flex-1 overflow-y-auto px-1 pt-1 scrollbar-thumb-box-dark"
     >
-      <div v-for="obj in dates" :key="obj.date.getTime()" class="mb-2">
+      <div v-for="obj in shownDates" :key="obj.date.getTime()" class="mb-2">
         <h2 class="rounded-md bg-box-dark px-3 py-1 text-lg font-semibold text-gold-highlight">
           {{ formatWeekday(obj.date) }} {{ formatDate(obj.date) }}
         </h2>
@@ -335,9 +434,9 @@ function goToDungeon() {
 
         <div class="flex items-center gap-2 px-0.5">
           <div class="h-3 flex-1 overflow-hidden rounded-sm bg-wood border border-gold">
-            <div class="h-full border bg-petrol" :style="{ width: `${xpPercent}%` }"></div>
+            <div class="h-full border bg-petrol" :style="{ width: `${playerXpProgress}%` }"></div>
           </div>
-          <span class="shrink-0 text-xs text-box-light">XP: {{ xp }}/{{ xpGoal }}</span>
+          <span class="shrink-0 text-xs text-box-light">XP: {{ playerExperience }}/{{ playerXpGoal }}</span>
         </div>
 
         <div class="flex justify-between px-0.5 text-xs font-semibold tracking-wide text-box-light">

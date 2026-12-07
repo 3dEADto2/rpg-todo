@@ -23,12 +23,13 @@
     <Teleport to="body">
         <div
             v-if="currentToast"
+            @click="toastManager.cancelToast()"
             :class="{
                 'bg-green-500': currentToast?.type === 'success',
                 'bg-red-500': currentToast?.type === 'error',
                 'bg-blue-500': currentToast?.type === 'info'
             }"
-            class="fixed top-1 right-1 w-1/6 text-box-light z-9999 shadow-lg rounded p-1 toast-anim"
+            class="fixed top-1 right-1 w-1/6 text-box-light z-9999 shadow-lg rounded p-1 cursor-pointer toast-anim"
         >
             <h4 class="text-lg font-bold underline">{{ currentToast?.title ?? 'TOAST TITLE' }}</h4>
             <p class="wrap-break-word">{{ currentToast?.message ?? 'TOAST MESSAGE' }}</p>

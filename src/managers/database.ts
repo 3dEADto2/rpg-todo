@@ -41,6 +41,33 @@ export class Database {
         });
     }
 
+    public clearDB() {
+        return new Promise<boolean>((resolve) => {
+            if (!this.DB) {
+                console.info('Database not initialized');
+                resolve(false);
+                return;
+            }
+
+            const transaction = this.DB.transaction([StoreKeys.TASK, StoreKeys.PLAYER, StoreKeys.DUNGEON], 'readwrite');
+            transaction.objectStore(StoreKeys.TASK).clear();
+            transaction.objectStore(StoreKeys.PLAYER).clear();
+            transaction.objectStore(StoreKeys.DUNGEON).clear();
+
+            transaction.oncomplete = () => {
+                resolve(true);
+            }
+            transaction.onerror = (event) => {
+                console.error('Error clearing database:', event);
+                resolve(false);
+            }
+            transaction.onabort = (event) => {
+                console.error('Transaction aborted:', event);
+                resolve(false);
+            }
+        });
+    }
+
     public getTasks(id?: string) {
         return new Promise<Task[] | undefined>((resolve) => {
             if (!this.DB) {
@@ -148,7 +175,7 @@ export class Database {
 
             request.onsuccess = () => {
                 const result = request.result;
-                resolve(Array.isArray(result) ? result : [result]);
+                resolve(!result ? undefined : Array.isArray(result) ? result : [result]);
             }
             request.onerror = (event) => {
                 console.error('Error getting player:', event);

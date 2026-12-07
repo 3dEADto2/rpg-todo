@@ -4,25 +4,8 @@
     import { Database } from './../managers/database';
     import StatEdit from './StatEdit.vue'
     import RadioSelect from './RadioSelect.vue'
-
-    interface PlayerEditResult {
-        success: boolean;
-    }
-
-    interface PlayerEditSaveResult extends PlayerEditResult {
-        type: 'save';
-        player: Player;
-    }
-
-    interface PlayerEditEditResult extends PlayerEditResult {
-        type: 'edit';
-        player: Player;
-    }
-
-    interface PlayerEditDeleteResult extends PlayerEditResult {
-        type: 'delete';
-        playerId: string;
-    }
+    import PlayerEntity from './../managers/player';
+    import { ToastManager } from './../managers/toast';
 
     const expForLevelUp = 1000; // TODO: dynamic lvl up exp?
 
@@ -47,19 +30,7 @@
         }
     }
 
-    const playerClasses = ['warrior', 'mage', 'tank'] as const;
-
-    const db = inject<Database>('db');
-
-    const { player } = defineProps<{
-        player?: Player
-    }>();
-
-    const emit = defineEmits<{
-        (e: 'submit', result: PlayerEditSaveResult | PlayerEditEditResult | PlayerEditDeleteResult): void
-    }>();
-
-    const playerRef = ref<Player>(player ?? {
+    const newPlayerData = {
         id: '',
         name: '',
         level: 1,
@@ -72,7 +43,18 @@
             int: statsByClass['warrior'].int
         },
         canEnterDungeon: false
-    })
+    } as Player
+
+    const playerClasses = ['warrior', 'mage', 'tank'] as const;
+
+    const db = inject<Database>('db');
+        const toast = (inject<() => ToastManager | undefined>('toast'))?.();
+
+    const { playerEntity } = defineProps<{
+        playerEntity: PlayerEntity
+    }>();
+
+    const playerRef = ref<Player>(playerEntity?.rawData ?? structuredClone(newPlayerData))
 
     const submitBlock = ref(false);
 
@@ -92,7 +74,7 @@
         playerRef.value.stats.int = statsByClass[newClass].int;
     }
 
-    const onSubmit = async (event: SubmitEvent) => {
+    const onSubmit = (event: SubmitEvent) => {
         const btn = event.submitter;
 
         if (!(btn instanceof HTMLButtonElement)) return;
@@ -104,56 +86,47 @@
 
         const rawPlayer = toRaw(playerRef.value);
 
-        if (!rawPlayer.name.trim() && btn.value !== 'delete') {
-            const tempResult = {
-                success: false,
-                type: btn.value as 'save' | 'edit' | 'delete'
-            }
-
-            if (btn.value === 'save' || btn.value === 'edit') {
-                (tempResult as PlayerEditSaveResult | PlayerEditEditResult).player = rawPlayer;
-            } else {
-                (tempResult as PlayerEditDeleteResult).playerId = rawPlayer.id;
-            }
-
-            emit('submit', tempResult as PlayerEditSaveResult | PlayerEditEditResult | PlayerEditDeleteResult);
-            return;
-        }
-
         if (submitBlock.value) return;
         submitBlock.value = true;
+
+        const onUpdateId = playerEntity?.onUpdate((data) => {
+             if (!data.success) {
+                toast?.addToast({
+                    id: '',
+                    title: `Player ${data.type} failed`,
+                    type: 'error',
+                    message: `Failed to ${data.type} the player with id: ${data.player?.id ?? 'NO ID'}`,
+                    duration: 3000
+                });
+            } else {
+                toast?.addToast({
+                    id: '',
+                    title: `Player ${data.type} succeeded`,
+                    type: 'success',
+                    message: '',
+                    duration: 1500
+                });
+            }
+
+            playerRef.value = playerEntity.rawData ?? structuredClone(newPlayerData);
+            submitBlock.value = false;
+            playerEntity.removeOnUpdate(onUpdateId!);
+        })
         
         switch (btn.value) {
             case 'save': {
-                const response = await db.addPlayer([rawPlayer]);
-
-                emit('submit', {
-                    success: !!response,
-                    type: 'save',
-                    player: rawPlayer
-                })
+                playerEntity.newPlayer(rawPlayer);
                 break;
             }
             case 'edit': {
-                const response = await db.addPlayer([rawPlayer]);
-                emit('submit', {
-                    success: !!response,
-                    type: 'edit',
-                    player: rawPlayer
-                });
+                playerEntity.rawData = rawPlayer;
                 break;
             }
             case 'delete': {
-                const response = await db.deletePlayer(rawPlayer.id);
-                emit('submit', {
-                    success: response,
-                    type: 'delete',
-                    playerId: rawPlayer.id
-                })
+                playerEntity?.deletePlayer();
                 break;
             }
         }
-        submitBlock.value = false;
     }
 </script>
 

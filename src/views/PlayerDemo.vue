@@ -3,53 +3,28 @@
     import PlayerEdit from './../components/PlayerEdit.vue';
     import { ref, inject, onMounted } from 'vue';
     import { Database } from './../managers/database.ts'
-    import { ToastManager } from './../managers/toast';
-    import { type Player } from './../types';
+    import PlayerEntity from './../managers/player.ts'
 
-    const db = inject<Database>('db');
-    const toast = (inject<() => ToastManager | undefined>('toast'))?.();
+    const db = inject('db') as Database;
     
-    const player = ref<Player | undefined>(undefined);
+    const playerEntity = new PlayerEntity(db);
+    playerEntity.loadPlayer();
+
+    const playerLoaded = ref(false);
 
     const modalRef = ref<InstanceType<typeof Modal> | null>(null);
 
-    const playerEditSubmit = async (result: any) => {
-        if (!result.success) {
-            toast?.addToast({
-                id: '',
-                title: `Player ${result.type} failed`,
-                type: 'error',
-                message: `Failed to ${result.type} the player with id: ${result.player?.id ?? result.playerId ?? 'NO ID'}`,
-                duration: 3000
-            });
-
-            return;
-        };
-
-        modalRef?.value?.close();
-        player.value = (await db?.getPlayer())?.[0];
-
-        toast?.addToast({
-            id: '',
-            title: `Player ${result.type} succeeded`,
-            type: 'success',
-            message: '',
-            duration: 2000
-        });
-    }
-    
     onMounted(async () => {
-        if (db) {
-            player.value = (await db.getPlayer())?.[0];
-        }
+        await playerEntity.loadPlayer();
+        playerLoaded.value = true;
     })
 </script>
 
 <template>
     <Modal ref="modalRef">
-        <PlayerEdit :player="player" @submit="playerEditSubmit" />
+        <PlayerEdit :playerEntity="playerEntity"/>
     </Modal>
-    <div class="flex flex-col gap-1">
+    <div v-if="playerLoaded" class="flex flex-col gap-1">
         <button @click="modalRef?.open()">OPEN MODAL</button>
     </div>
 </template>

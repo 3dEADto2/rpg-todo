@@ -1,27 +1,35 @@
 <script lang="ts" setup>
-    import { type Player, type Item, type Dungeon, TaskDifficulty, type Monster } from './../types';
-    import { ref, inject, onMounted, computed } from 'vue';
+    import { type Player, type Item, type Dungeon, TaskDifficulty, type Monster, type Stats } from './../types';
+    import { ref, inject, onMounted, computed, onUnmounted } from 'vue';
     import { Storage } from './../managers/storage';
     import { Database } from './../managers/database';
     import { BattleManager } from './../managers/battleManager';
+    import PlayerEntity from './../managers/player'
 
     const db = inject<Database>('db');
 
-    const { player } = defineProps<{
-        player?: Player
+    const { playerEntity } = defineProps<{
+        playerEntity: PlayerEntity
     }>();
 
+    const validPlayer = ref(false);
     const playerItemsRef = ref<Item[]>([]);
+    const playerStats = ref<Stats>(playerEntity.stats);
     const playerTotalStatCount = computed(() => {
-        if (!player) return 0;
         let count = 0;
 
-        count += Object.values(player.stats).reduce((acc, val) => acc + val, 0);
+        count += Object.values(playerStats.value).reduce((acc, val) => acc + val, 0);
 
         count += playerItemsRef.value.reduce((acc, item) => acc + Object.values(item.stats).reduce((a, v) => a + v, 0), 0);
 
         return count;
     });
+
+    const onUpdateId = playerEntity.onUpdate((data) => {
+        playerItemsRef.value = Storage.items.filter((item) => playerEntity.itemIds.includes(item.id));
+        playerStats.value = playerEntity.stats;
+        validPlayer.value = !!playerEntity.id;
+    })
 
     const shownDungeonRef = ref<Dungeon | undefined>(Storage.dungeons[0]);
 
@@ -45,7 +53,7 @@
             return;
         }
 
-        if (!player || !shownDungeonRef.value) return;
+        if (!playerEntity.id || !shownDungeonRef.value) return;
 
         const dungeonMonsters = shownDungeonRef.value.monsters.reduce((monsters, dungeonMonster) => {
             const monster = Storage.monsters.find((m) => m.id === dungeonMonster.monsterId);
@@ -60,21 +68,23 @@
             return monsters;
         }, [] as Monster[])
 
-        const battleLogs = BattleManager.simulateBattle(player, dungeonMonsters);
+        const battleLogs = BattleManager.simulateBattle(playerEntity.rawData, dungeonMonsters);
 
         console.log(battleLogs)
     }
 
-    onMounted(async () => {
-        if (player?.itemIds) {
-            playerItemsRef.value = Storage.items.filter((item) => player.itemIds!.includes(item.id));
-        }
+    onMounted(() => {
+        playerItemsRef.value = Storage.items.filter((item) => playerEntity.itemIds.includes(item.id));
+        validPlayer.value = !!playerEntity.id;
+    })
+    onUnmounted(() => {
+        playerEntity.removeOnUpdate(onUpdateId);
     })
 </script>
 
 <template>
     <form @submit.prevent="onSubmit" class="grid grid-cols-12 grid-rows-3 gap-1 border w-3/4 max-h-9/12 border-gold rounded p-1 bg-box-light">
-        <template v-if="player">
+        <template v-if="validPlayer">
             <div class="col-span-4 row-span-full flex flex-col gap-1 h-full overflow-y-auto">
                 <button
                     v-for="dungeon of Storage.dungeons"
