@@ -323,7 +323,8 @@ onUnmounted(() => {
       }"
       class="col-start-1 row-start-1 row-end-2 flex justify-between items-center border-b border-gold p-1"
     >
-      <h1 class="text-2xl font-bold px-2">
+      <h1 class="flex items-center gap-2 px-2 text-2xl font-extrabold tracking-wide">
+        <font-awesome-icon :icon="['fas', 'dungeon']" class="text-box-dark" />
         <span class="text-box-dark">RPG-ToDo</span>
       </h1>
       <div class="flex gap-1">
@@ -361,25 +362,39 @@ onUnmounted(() => {
       class="col-start-1 row-start-2 min-w-0 flex-1 overflow-y-auto px-1 pt-1 scrollbar-thumb-box-dark"
     >
       <div v-for="obj in shownDates" :key="obj.date.getTime()" class="mb-2">
-        <h2 class="rounded-md bg-box-dark px-3 py-1 text-lg font-semibold text-gold-highlight">
-          {{ formatWeekday(obj.date) }} {{ formatDate(obj.date) }} <span v-if="formatWeekday(today) === formatWeekday(obj.date) && formatDate(today) === formatDate(obj.date)" class="text-red-500 text-sm"> (today)</span>
+        <h2 class="flex items-center gap-2 rounded-md border-l-4 border-gold-highlight bg-box-dark px-3 py-1 text-lg font-semibold text-gold-highlight shadow">
+          <font-awesome-icon :icon="['fas', 'calendar']" class="text-base" />
+          <span>{{ formatWeekday(obj.date) }} {{ formatDate(obj.date) }}</span>
+          <span v-if="formatDate(today) === formatDate(obj.date)" class="ml-auto rounded-full bg-ruby px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-box-light">Today</span>
         </h2>
         <div
           v-for="task in tasksForDate(obj.date)"
           :key="task.id"
-          class="flex cursor-pointer items-center gap-2 px-2 py-0.5 text-primary-text rounded my-1 hover:bg-box-light"
-          :class="{ 'bg-linear-to-r from-green-500 from-0% via-transparent via-30% to-transparent to-100%': task.status }"
+          class="group my-1.5 flex cursor-pointer items-center gap-3 rounded-md border border-l-4 py-1.5 pl-3 pr-3 text-primary-text shadow-sm transition hover:-translate-y-px hover:shadow-md"
+          :class="task.status
+            ? 'border-done/60 border-l-done bg-done/15'
+            : isMissed(obj.date, task)
+              ? 'border-ruby/30 border-l-ruby bg-ruby/5'
+              : 'border-gold/40 border-l-gold-highlight bg-white/40 hover:bg-white/70'"
           @click="openTask(task)"
         >
           <div
-            :class="{ 'text-gray-500': obj.old }"
-            class="relative text-xl"
+            :class="task.status ? 'text-done' : obj.old ? 'text-gray-500' : 'text-wood'"
+            class="relative text-2xl leading-none"
           >
-            <font-awesome-icon :icon="[obj.old ? 'fas' : 'far', task.status ? 'square-check' : 'square']" />
+            <font-awesome-icon :icon="[obj.old || task.status ? 'fas' : 'far', task.status ? 'square-check' : 'square']" />
             <input @click.stop="toggleTask(task)" :disabled="obj.old || task.status" type="checkbox" :class="{ 'cursor-pointer': !obj.old && !task.status }" class="absolute inset-0 m-auto opacity-0" />
           </div>
-          <span class="mr-auto" :class="{ 'line-through': isMissed(obj.date, task) }">{{ task.title }}</span>
-          <div class="flex">
+          <span
+            class="mr-auto min-w-0 truncate font-medium"
+            :class="{
+              'text-secondary-text': task.status,
+              'text-ruby line-through decoration-ruby/60': isMissed(obj.date, task)
+            }"
+          >{{ task.title }}</span>
+          <span v-if="isMissed(obj.date, task)" class="rounded-full bg-ruby px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-wide text-box-light">Missed</span>
+          <span v-else-if="task.status" class="text-xs font-semibold text-done">+{{ expGainMap.get(task.difficulty) ?? 0 }} XP</span>
+          <div class="flex gap-0.5 text-sm text-gold-highlight" :title="`Difficulty ${task.difficulty + 1}/5`">
             <font-awesome-icon v-for="star in 5" :key="star" :icon="[star <= task.difficulty + 1 ? 'fas' : 'far', 'star']" />
           </div>
         </div>

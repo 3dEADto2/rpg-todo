@@ -131,76 +131,123 @@
 </script>
 
 <template>
-    <form @submit.prevent="onSubmit" class="grid grid-cols-12 grid-rows-[auto_1fr_1fr_1fr_auto] gap-1 border p-4 w-2/4 border-gold rounded p-1 bg-box-light text-primary-text">
-        <div v-if="submitBlock" class="col-span-full text-center text-6xl">
+    <form
+        @submit.prevent="onSubmit"
+        class="flex w-[min(54rem,90vw)] rounded-lg border-2 border-gold bg-box-light text-primary-text shadow-2xl"
+    >
+        <div v-if="submitBlock" class="flex w-full items-center justify-center p-16 text-6xl text-wood">
             <font-awesome-icon :icon="['fas', 'spinner']" spin></font-awesome-icon>
         </div>
         <template v-if="!submitBlock">
-            <h1 class="col-span-full text-center text-4xl font-bold">Create new Character</h1>
-            <div class="col-span-7 row-start-2 col-start-1 flex justify-between items-center">
-                <input v-model="playerRef.name" type="text" placeholder="Username" class="bg-white text-3xl w-2/3 h-9 outline-none rounded-l-md px-1" required />
-                <RadioSelect v-model="playerRef.class" @update:model-value="onClassUpdate" :options="playerClasses" :disabled="playerRef.level > 1" class="w-1/3 text-3xl rounded-r-md px-1" />
-            </div>
-            <div class="relative col-span-4 col-start-9 row-span-3 row-start-2">
-                <img v-if="playerRef.class === 'warrior'" src="/images/Warrior.jpeg" class="rounded-md border border-gold"/>
-                <img v-if="playerRef.class === 'mage'" src="/images/Mage.jpeg" class="rounded-md border border-gold"/>
-                <img v-if="playerRef.class === 'tank'" src="/images/Tank.jpeg" class="rounded-md border border-gold"/>
-                <div class="absolute bottom-0 left-1/2 flex justify-center items-center size-1/3 -translate-x-1/2 p-1">
-                    <div
-                        class="absolute size-full bg-green-500 rounded-full"
-                        :style="{ 'clip-path': `inset(${100 - playerRef.experience / (expForLevelUp / 100)}% 0 0 0)` }"
-                    ></div>
-                    <div class="absolute flex justify-center items-center size-8/9 bg-petrol rounded-full">
-                        <h2 class="text-3xl font-bold text-gold-highlight">{{ playerRef.level }}</h2>
+            <aside class="flex w-2/5 shrink-0 flex-col items-center gap-3 rounded-l-md bg-box-dark p-4">
+                <div class="relative w-full overflow-hidden rounded-md border-2 border-gold shadow-md">
+                    <img v-if="playerRef.class === 'warrior'" src="/images/Warrior.jpeg" class="w-full object-cover" />
+                    <img v-if="playerRef.class === 'mage'" src="/images/Mage.jpeg" class="w-full object-cover" />
+                    <img v-if="playerRef.class === 'tank'" src="/images/Tank.jpeg" class="w-full object-cover" />
+                    <div class="absolute bottom-2 left-1/2 flex size-16 -translate-x-1/2 items-center justify-center rounded-full bg-box-dark p-1 shadow-lg ring-2 ring-gold">
+                        <div
+                            class="absolute inset-1 rounded-full bg-done"
+                            :style="{ 'clip-path': `inset(${100 - playerRef.experience / (expForLevelUp / 100)}% 0 0 0)` }"
+                        ></div>
+                        <div class="absolute flex size-[78%] items-center justify-center rounded-full bg-petrol">
+                            <h2 class="text-2xl font-bold text-gold-highlight">{{ playerRef.level }}</h2>
+                        </div>
                     </div>
                 </div>
-            </div>
-            <div class="col-span-3 flex items-center col-start-1 row-start-3">
-                <StatEdit
-                    v-model="playerRef.stats.con"
-                    :decrease-disabled="statsByClass[playerRef.class].con >= playerRef.stats.con"
-                    :increase-disabled="freeStatPoints <= 0"
-                    type="con"
-                    class="text-3xl font-semibold w-full" 
-                />
-            </div>
-            <div class="col-span-3 col-start-5 row-start-3 flex items-center">
-                
-                <StatEdit
-                    v-model="playerRef.stats.dex"
-                    :decrease-disabled="statsByClass[playerRef.class].dex >= playerRef.stats.dex"
-                    :increase-disabled="freeStatPoints <= 0"
-                    type="dex"
-                    class="text-3xl font-semibold w-full"
-                />
-            </div>
-            <div class="col-span-3 col-start-1 row-start-4 flex items-center">
-                <StatEdit
-                    v-model="playerRef.stats.str"
-                    :decrease-disabled="statsByClass[playerRef.class].str >= playerRef.stats.str"
-                    :increase-disabled="freeStatPoints <= 0"
-                    type="str"
-                    class="text-3xl font-semibold w-full"
-                />
-            </div>
-            <div class="col-span-3 col-start-5 row-start-4 flex items-center">
-                <StatEdit
-                    v-model="playerRef.stats.int"
-                    :decrease-disabled="statsByClass[playerRef.class].int >= playerRef.stats.int"
-                    :increase-disabled="freeStatPoints <= 0"
-                    type="int"
-                    class="text-3xl font-semibold w-full"
-                />
-            </div>
-            <button v-if="!playerRef.id" type="submit" value="save" class="col-span-7 col-start-1 row-start-5 text-4xl bg-wood text-box-light rounded cursor-pointer p-1 active:scale-97">
-                <font-awesome-icon :icon="['fas', 'floppy-disk']" />
-            </button>
-            <button v-if="playerRef.id" type="submit" value="edit" class="col-span-3 col-start-1 row-start-5 text-4xl bg-wood text-box-light rounded cursor-pointer p-1 active:scale-97">
-                <font-awesome-icon :icon="['fas', 'floppy-disk']" />
-            </button>
-            <button v-if="playerRef.id" type="submit" value="delete" class="col-start-5 row-start-5 col-span-3 text-4xl bg-wood text-box-light rounded cursor-pointer p-1 active:scale-97">
-                <font-awesome-icon :icon="['fas', 'trash']" />
-            </button>
+                <p class="text-xs uppercase tracking-widest text-gold">
+                    Level {{ playerRef.level }} · {{ playerRef.experience }} / {{ expForLevelUp }} XP
+                </p>
+            </aside>
+
+            <section class="flex min-w-0 grow flex-col gap-4 p-5">
+                <h1 class="text-3xl font-bold text-title-text">
+                    {{ playerRef.id ? 'Edit Character' : 'Create new Character' }}
+                </h1>
+
+                <div class="flex gap-2">
+                    <input
+                        v-model="playerRef.name"
+                        type="text"
+                        placeholder="Username"
+                        class="h-11 min-w-0 grow rounded-md border border-gold/60 bg-white px-3 text-xl outline-none focus:border-gold-highlight focus:ring-2 focus:ring-gold-highlight/40"
+                        required
+                    />
+                    <RadioSelect
+                        v-model="playerRef.class"
+                        @update:model-value="onClassUpdate"
+                        :options="playerClasses"
+                        :disabled="playerRef.level > 1"
+                        class="z-10 h-11 w-36 shrink-0 rounded-md text-lg capitalize [&>button]:h-full [&>button]:px-3"
+                    />
+                </div>
+
+                <div class="flex items-center justify-between border-b border-gold/50 pb-1">
+                    <h3 class="text-xs font-bold uppercase tracking-widest text-secondary-text">Stats</h3>
+                    <span
+                        :class="freeStatPoints > 0 ? 'border-gold-highlight bg-gold-highlight/20 text-title-text' : 'border-gold/40 text-secondary-text'"
+                        class="rounded-full border px-3 py-0.5 text-sm font-semibold"
+                    >Free points: {{ freeStatPoints }}</span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <StatEdit
+                        v-model="playerRef.stats.con"
+                        :decrease-disabled="statsByClass[playerRef.class].con >= playerRef.stats.con"
+                        :increase-disabled="freeStatPoints <= 0"
+                        type="con"
+                        class="rounded-md border border-gold/60 bg-white/40 px-3 py-2 text-2xl font-semibold"
+                    />
+                    <StatEdit
+                        v-model="playerRef.stats.dex"
+                        :decrease-disabled="statsByClass[playerRef.class].dex >= playerRef.stats.dex"
+                        :increase-disabled="freeStatPoints <= 0"
+                        type="dex"
+                        class="rounded-md border border-gold/60 bg-white/40 px-3 py-2 text-2xl font-semibold"
+                    />
+                    <StatEdit
+                        v-model="playerRef.stats.str"
+                        :decrease-disabled="statsByClass[playerRef.class].str >= playerRef.stats.str"
+                        :increase-disabled="freeStatPoints <= 0"
+                        type="str"
+                        class="rounded-md border border-gold/60 bg-white/40 px-3 py-2 text-2xl font-semibold"
+                    />
+                    <StatEdit
+                        v-model="playerRef.stats.int"
+                        :decrease-disabled="statsByClass[playerRef.class].int >= playerRef.stats.int"
+                        :increase-disabled="freeStatPoints <= 0"
+                        type="int"
+                        class="rounded-md border border-gold/60 bg-white/40 px-3 py-2 text-2xl font-semibold"
+                    />
+                </div>
+
+                <div class="mt-auto flex gap-3">
+                    <button
+                        v-if="!playerRef.id"
+                        type="submit"
+                        value="save"
+                        class="flex grow cursor-pointer items-center justify-center gap-2 rounded-md border border-gold bg-wood px-4 py-2 text-xl font-semibold text-box-light transition hover:bg-wood/85 active:scale-97"
+                    >
+                        <font-awesome-icon :icon="['fas', 'floppy-disk']" /> Create
+                    </button>
+                    <template v-else>
+                        <button
+                            type="submit"
+                            value="edit"
+                            class="flex grow cursor-pointer items-center justify-center gap-2 rounded-md border border-gold bg-wood px-4 py-2 text-xl font-semibold text-box-light transition hover:bg-wood/85 active:scale-97"
+                        >
+                            <font-awesome-icon :icon="['fas', 'floppy-disk']" /> Save
+                        </button>
+                        <button
+                            type="submit"
+                            value="delete"
+                            formnovalidate
+                            class="flex cursor-pointer items-center justify-center gap-2 rounded-md border border-ruby bg-ruby px-4 py-2 text-xl font-semibold text-box-light transition hover:bg-ruby/85 active:scale-97"
+                        >
+                            <font-awesome-icon :icon="['fas', 'trash']" /> Delete
+                        </button>
+                    </template>
+                </div>
+            </section>
         </template>
     </form>
 </template>
